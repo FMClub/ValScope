@@ -135,6 +135,8 @@ let rec expr_of = function
   | L [A "EAtom"; A i] -> EAtom (int_of_string i)
   | L [A "Add"; a; b] -> EAdd (expr_of a, expr_of b)
   | L [A "Mul"; a; b] -> EMul (expr_of a, expr_of b)
+  | L [A "Div"; a; b] -> EDiv (expr_of a, expr_of b)
+  | L [A "Mod"; a; b] -> EMod (expr_of a, expr_of b)
   | _ -> failwith "bad expression"
 
 let rec pred_of = function
@@ -181,6 +183,8 @@ let rec expr_to = function
   | EAtom i -> Printf.sprintf "(EAtom %d)" i
   | EAdd (a, b) -> Printf.sprintf "(Add %s %s)" (expr_to a) (expr_to b)
   | EMul (a, b) -> Printf.sprintf "(Mul %s %s)" (expr_to a) (expr_to b)
+  | EDiv (a, b) -> Printf.sprintf "(Div %s %s)" (expr_to a) (expr_to b)
+  | EMod (a, b) -> Printf.sprintf "(Mod %s %s)" (expr_to a) (expr_to b)
 
 let rec pred_to = function
   | PTrue -> "True"

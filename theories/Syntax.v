@@ -18,6 +18,8 @@ Inductive expr : Type :=
   | ECol   : nat -> expr
   | EAdd   : expr -> expr -> expr
   | EMul   : expr -> expr -> expr
+  | EDiv   : expr -> expr -> expr        (* integer division, DIV: the quotient towards zero *)
+  | EMod   : expr -> expr -> expr        (* remainder, %: the sign of the dividend *)
   | EAtom  : nat -> expr.                (* opaque expression *)
 
 Inductive pred : Type :=

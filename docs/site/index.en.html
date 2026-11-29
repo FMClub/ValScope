@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValScope</title>
+<meta name="description" content="ValScope: metamorphic testing of database systems in which every mutation rule is a theorem proved in Rocq.">
+<style>
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --surface-2: #f2f3f1;
+  --text: #1c1f1e;
+  --muted: #5b625f;
+  --line: #d9dcd8;
+  --accent: #0f6e66;
+  --accent-soft: #e3f1ef;
+  --accent-text: #0b5a53;
+  --code-bg: #eff1ee;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121514;
+    --surface: #191d1c;
+    --surface-2: #202524;
+    --text: #e6e9e7;
+    --muted: #a0a8a4;
+    --line: #333a38;
+    --accent: #4fc3b5;
+    --accent-soft: #17302d;
+    --accent-text: #7fd8cc;
+    --code-bg: #232927;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.65;
+}
+a { color: var(--accent-text); text-underline-offset: 2px; }
+a:hover { color: var(--accent); }
+code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.prose { max-width: 70ch; }
+.topbar { border-bottom: 1px solid var(--line); background: var(--surface); }
+.topbar .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; font-size: 14px; }
+.brand { font-weight: 650; letter-spacing: .01em; color: var(--text); text-decoration: none; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.topbar nav a { color: var(--muted); text-decoration: none; }
+.topbar nav a:hover { color: var(--accent); }
+.lang { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+header.hero { padding: 72px 0 40px; }
+.eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); font-weight: 600; margin: 0 0 12px; }
+h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.1; margin: 0 0 20px; letter-spacing: -.015em; font-weight: 700; }
+.lead { font-size: clamp(18px, 2.4vw, 21px); color: var(--muted); max-width: 62ch; margin: 0; }
+section { padding: 48px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(24px, 3.4vw, 30px); line-height: 1.25; margin: 0 0 16px; letter-spacing: -.01em; }
+h3 { font-size: 18px; margin: 0 0 8px; line-height: 1.35; }
+p { margin: 0 0 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow); min-width: 0; }
+.card p:last-child { margin-bottom: 0; }
+.card.accent { border-color: var(--accent); background: var(--accent-soft); }
+.example { font-family: var(--mono); font-size: 14px; line-height: 1.6; background: var(--code-bg); border-radius: 8px; padding: 14px 16px; margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.example .hl { color: var(--accent-text); font-weight: 650; }
+.rel { display: inline-block; font-family: var(--mono); font-size: 13px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent-text); margin: 2px 4px 2px 0; }
+.stat .num { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--accent-text); letter-spacing: -.02em; }
+.stat .label { font-weight: 600; margin: 6px 0 4px; }
+.stat .src { font-size: 13px; color: var(--muted); }
+figure { margin: 24px 0 8px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; height: auto; min-width: 640px; }
+figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; max-width: 75ch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+td.n { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+ul.clean { padding-left: 1.1em; margin: 0; }
+ul.clean li { margin: 0 0 8px; }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 40px; margin: 0 0 14px; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+footer { border-top: 1px solid var(--line); padding: 32px 0 56px; font-size: 14px; color: var(--muted); }
+footer .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 10px; }
+/* SVG */
+.d-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.2; }
+.d-box.v { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.d-box.sut { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 5 4; }
+.d-t { fill: var(--text); font-family: var(--sans); font-size: 15px; font-weight: 650; }
+.d-f { fill: var(--muted); font-family: var(--mono); font-size: 12px; }
+.d-s { fill: var(--muted); font-family: var(--sans); font-size: 12.5px; }
+.d-l { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
+.d-a { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.d-a.v { stroke: var(--accent); }
+.d-a.x { stroke-dasharray: 4 4; }
+.d-head { fill: var(--muted); }
+.d-head.v { fill: var(--accent); }
+.d-band { fill: none; stroke: var(--line); stroke-dasharray: 2 4; }
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  .wrap { padding: 0 16px; }
+  header.hero { padding: 44px 0 28px; }
+  section { padding: 36px 0; }
+  .card { padding: 16px; }
+  .stat .num { font-size: 34px; }
+  th, td { padding: 6px 6px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">ValScope</a>
+    <nav aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#design">Design</a>
+      <a href="#results">Results</a>
+      <a href="#next">Next</a>
+      <a class="lang" href="index.zh.html" hreflang="zh">Chinese</a>
+    </nav>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">Metamorphic testing of database systems</p>
+    <h1>Every mutation rule is a theorem</h1>
+    <p class="lead">ValScope rewrites a SQL query into mutants whose results must contain, be contained in,
+    or move in a known direction from the original's. It runs both on the database and reports when the
+    relation fails. The rules and the engine that applies them are proved in Rocq and extracted to OCaml;
+    a Python bridge connects them to real servers and rejects what it cannot encode faithfully.</p>
+  </div>
+</header>
+
+<main>
+
+<section id="problem">
+  <div class="wrap">
+    <h2>The problem: wrong answers without a crash</h2>
+    <div class="prose">
+      <p>A logic bug makes a database return a wrong result. Nothing crashes, so finding one needs an
+      oracle, and for an arbitrary query there is none. Metamorphic testing replaces the oracle by a
+      relation between two queries: if the second can only return more rows, a row that the first
+      returns and the second does not is a bug.</p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Set-semantic relation</h3>
+        <p class="muted small">The mutant returns a super-bag (<code>Up</code>) or a sub-bag (<code>Down</code>) of the rows.</p>
+<div class="example">Q : SELECT a FROM t WHERE a <span class="hl">&lt;</span> 5
+Q′: SELECT a FROM t WHERE a <span class="hl">&lt;=</span> 5
+rule cmp-weaken, Up: rows(Q) ⊆ rows(Q′)</div>
+      </div>
+      <div class="card">
+        <h3>Value-semantic relation</h3>
+        <p class="muted small">One select item changes; rows still correspond one to one and the changed column moves in a known direction.</p>
+<div class="example">Q : SELECT g, <span class="hl">MIN</span>(x) FROM t GROUP BY g
+Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
+rule MIN-&gt;MAX, Le: each value of Q ≤ its row in Q′</div>
+        <p class="small"><span class="rel">Le</span><span class="rel">Ge</span><span class="rel">AwayZero</span><span class="rel">TowardOne</span><span class="rel">AwayOne</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Why the original tool was rebuilt</h2>
+    <div class="prose">
+      <p>ValScope began as a Python tool (branch <code>vanilla-python</code>) whose README lists 67 bugs
+      found in MySQL, MariaDB, OceanBase, Percona, PolarDB and TiDB, 57 confirmed by developers. Its
+      rules were a table of 26 rewrites, applied by hand-written code.</p>
+      <p>An audit of that code (<a href="../../issues/001-mutation-soundness-audit.md">issue 001</a>) measured
+      97 reports of the value mutator on MariaDB 10.11.14 before its fixes, and every report it sampled
+      was a false positive. The causes were in the design: rule 26 is unsound for negative values,
+      polarity under <code>NOT</code> and joins had no complete definition, results were compared with
+      Python's equality, and preprocessing rewrote the query under test. Its eighth problem is the plan
+      that this repository carries out: define a SQL fragment and its semantics in Rocq, prove one
+      soundness theorem per rule and one for the engine, and extract the mutator.</p>
+    </div>
+  </div>
+</section>
+
+<section id="design">
+  <div class="wrap">
+    <h2>Design</h2>
+    <div class="prose">
+      <p>A rule is a record whose last field is its proof, so no rule exists without one. A single
+      generic engine applies any list of rules inside whole queries, entering only positions where the
+      polarity analysis allows it, and is proved sound once for every rule list. Adding a rule means a
+      rewrite, its theorem and one line in <code>Registry.v</code>.</p>
+    </div>
+
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 860 300" role="img" aria-labelledby="d1t">
+          <title id="d1t">From a theorem to the mutator binary</title>
+          <defs>
+            <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ah1v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <!-- row 1 -->
+          <rect class="d-box v" x="20" y="30" width="220" height="88" rx="8"/>
+          <text class="d-t" x="36" y="58">Rule = rewrite + proof</text>
+          <text class="d-f" x="36" y="80">f_true_sound → r_true</text>
+          <text class="d-s" x="36" y="102">StdRules.v · VRules.v · …</text>
+
+          <rect class="d-box v" x="320" y="30" width="220" height="88" rx="8"/>
+          <text class="d-t" x="336" y="58">Registry.v</text>
+          <text class="d-s" x="336" y="80">10 pred · 14 query · 12 value</text>
+          <text class="d-f" x="336" y="102">mutate_sound, …</text>
+
+          <rect class="d-box v" x="620" y="30" width="220" height="88" rx="8"/>
+          <text class="d-t" x="636" y="58">Engine.v · VEngine.v</text>
+          <text class="d-f" x="636" y="80">mut_q_in, mut_q, vmut</text>
+          <text class="d-s" x="636" y="102">engine_sound: proved once</text>
+
+          <line class="d-a v" x1="240" y1="74" x2="316" y2="74" marker-end="url(#ah1v)"/>
+          <line class="d-a v" x1="540" y1="74" x2="616" y2="74" marker-end="url(#ah1v)"/>
+          <text class="d-l" x="278" y="66" text-anchor="middle">listed</text>
+          <text class="d-l" x="578" y="66" text-anchor="middle">rule lists</text>
+
+          <!-- row 2 -->
+          <rect class="d-box v" x="620" y="190" width="220" height="88" rx="8"/>
+          <text class="d-t" x="636" y="218">Extract.v</text>
+          <text class="d-f" x="636" y="240">valscope_core.ml</text>
+          <text class="d-s" x="636" y="262">proofs erased · make</text>
+
+          <rect class="d-box" x="320" y="190" width="220" height="88" rx="8"/>
+          <text class="d-t" x="336" y="218">cli/valscope_mutate</text>
+          <text class="d-f" x="336" y="240">cli/main.ml</text>
+          <text class="d-s" x="336" y="262">rule types made abstract</text>
+
+          <rect class="d-box sut" x="20" y="190" width="220" height="88" rx="8"/>
+          <text class="d-t" x="36" y="218">cli/forge_*.ml</text>
+          <text class="d-s" x="36" y="240">hand-built rule records</text>
+          <text class="d-s" x="36" y="262">must not compile</text>
+
+          <line class="d-a v" x1="730" y1="118" x2="730" y2="186" marker-end="url(#ah1v)"/>
+          <text class="d-l" x="740" y="157">extraction</text>
+          <line class="d-a" x1="620" y1="234" x2="544" y2="234" marker-end="url(#ah1)"/>
+          <text class="d-l" x="582" y="226" text-anchor="middle">make cli</text>
+          <line class="d-a x" x1="240" y1="234" x2="316" y2="234" marker-end="url(#ah1)"/>
+          <text class="d-l" x="278" y="226" text-anchor="middle">rejected</text>
+        </svg>
+      </div>
+      <figcaption>Figure 1. From a theorem to the binary. Accent boxes are checked by Rocq. The
+      extracted records carry no proof, so <code>make cli</code> makes the rule types abstract and
+      <code>make check-abstract</code> checks that the three <code>forge_*.ml</code> files, which build a
+      rule by hand, fail to compile.</figcaption>
+    </figure>
+
+    <div class="grid g3" style="margin-top:28px">
+      <div class="card">
+        <h3>Worlds instead of a dialect</h3>
+        <p class="small">Everything that differs between servers (comparison, arithmetic, the collation
+        equivalence used by <code>DISTINCT</code>, character comparison for <code>LIKE</code>) is a field
+        of a world record with laws (<code>Semantics.v</code>). Every theorem holds for every lawful
+        world.</p>
+      </div>
+      <div class="card">
+        <h3>Bags modulo the collation</h3>
+        <p class="small">Under a case-insensitive collation <code>DISTINCT</code> keeps one of
+        <code>'a'</code> and <code>'A'</code>, and SQL does not say which. Inclusion is therefore stated
+        modulo the collation equivalence (<code>Bag.v</code>), and the checker compares per column with
+        the server's own string equality.</p>
+      </div>
+      <div class="card">
+        <h3>Positions that are proved unsafe</h3>
+        <p class="small">The engine never enters the <code>ON</code> or the right input of a
+        <code>LEFT JOIN</code>, nor a <code>LIMIT</code>. <code>Counter.v</code> proves with a concrete
+        world that these positions are not monotone.</p>
+      </div>
+    </div>
+
+    <figure style="margin-top:36px">
+      <div class="diagram">
+        <svg viewBox="0 0 940 430" role="img" aria-labelledby="d2t">
+          <title id="d2t">The run-time pipeline</title>
+          <defs>
+            <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ah2v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <!-- row 1 -->
+          <rect class="d-box" x="20" y="40" width="180" height="88" rx="8"/>
+          <text class="d-t" x="34" y="68">SQL query</text>
+          <text class="d-f" x="34" y="90">as written</text>
+          <text class="d-s" x="34" y="112">MySQL or SQLite text</text>
+
+          <rect class="d-box" x="260" y="40" width="180" height="88" rx="8"/>
+          <text class="d-t" x="274" y="68">Translation</text>
+          <text class="d-f" x="274" y="90">bridge/sql_bridge.py</text>
+          <text class="d-s" x="274" y="112">else Unsupported</text>
+
+          <rect class="d-box v" x="500" y="40" width="180" height="88" rx="8"/>
+          <text class="d-t" x="514" y="68">valscope_mutate</text>
+          <text class="d-f" x="514" y="90">extracted engine</text>
+          <text class="d-s" x="514" y="112">all rules, all positions</text>
+
+          <rect class="d-box" x="740" y="40" width="180" height="88" rx="8"/>
+          <text class="d-t" x="754" y="68">Printer</text>
+          <text class="d-f" x="754" y="90">bridge/printer.py</text>
+          <text class="d-s" x="754" y="112">round trip or drop</text>
+
+          <line class="d-a" x1="200" y1="84" x2="256" y2="84" marker-end="url(#ah2)"/>
+          <text class="d-l" x="230" y="76" text-anchor="middle">sqlglot</text>
+          <line class="d-a v" x1="440" y1="84" x2="496" y2="84" marker-end="url(#ah2v)"/>
+          <text class="d-l" x="470" y="76" text-anchor="middle">term</text>
+          <line class="d-a v" x1="680" y1="84" x2="736" y2="84" marker-end="url(#ah2v)"/>
+          <text class="d-l" x="710" y="76" text-anchor="middle">mutants</text>
+
+          <!-- row 2 -->
+          <rect class="d-box" x="740" y="200" width="180" height="88" rx="8"/>
+          <text class="d-t" x="754" y="228">run_on_db.py</text>
+          <text class="d-f" x="754" y="250">campaign_*.py</text>
+          <text class="d-s" x="754" y="272">Q, re-printed Q, mutants</text>
+
+          <rect class="d-box" x="500" y="200" width="180" height="88" rx="8"/>
+          <text class="d-t" x="514" y="228">checker.py</text>
+          <text class="d-f" x="514" y="250">judge</text>
+          <text class="d-s" x="514" y="272">the theorem's relation</text>
+
+          <rect class="d-box" x="260" y="200" width="180" height="88" rx="8"/>
+          <text class="d-t" x="274" y="228">Verdict</text>
+          <text class="d-f" x="274" y="250">--out JSON lines</text>
+          <text class="d-s" x="274" y="272">ok · collation · VIOLATION</text>
+
+          <line class="d-a" x1="830" y1="128" x2="830" y2="196" marker-end="url(#ah2)"/>
+          <text class="d-l" x="840" y="167">SQL</text>
+          <line class="d-a" x1="740" y1="244" x2="684" y2="244" marker-end="url(#ah2)"/>
+          <text class="d-l" x="710" y="236" text-anchor="middle">results</text>
+          <line class="d-a" x1="500" y1="244" x2="444" y2="244" marker-end="url(#ah2)"/>
+
+          <!-- row 3 -->
+          <rect class="d-box sut" x="740" y="350" width="180" height="64" rx="8"/>
+          <text class="d-t" x="754" y="376">DBMS under test</text>
+          <text class="d-s" x="754" y="398">MySQL family, SQLite</text>
+          <line class="d-a" x1="800" y1="288" x2="800" y2="346" marker-end="url(#ah2)"/>
+          <line class="d-a" x1="860" y1="350" x2="860" y2="292" marker-end="url(#ah2)"/>
+          <text class="d-l" x="792" y="322" text-anchor="end">queries</text>
+          <text class="d-l" x="868" y="322">rows</text>
+
+          <!-- legend -->
+          <rect class="d-box v" x="24" y="210" width="16" height="16" rx="3"/>
+          <text class="d-l" x="48" y="223">verified in Rocq</text>
+          <rect class="d-box" x="24" y="240" width="16" height="16" rx="3"/>
+          <text class="d-l" x="48" y="253">Python, not verified</text>
+          <rect class="d-box sut" x="24" y="270" width="16" height="16" rx="3"/>
+          <text class="d-l" x="48" y="283">system under test</text>
+        </svg>
+      </div>
+      <figcaption>Figure 2. One query through the pipeline. Unanalysed expressions become numbered opaque
+      atoms whose SQL text the bridge keeps. A printed mutant is parsed back and dropped unless it gives
+      the term the engine produced; the query itself is used only if it gives the same result as written
+      and as re-printed from its term (translation validation).</figcaption>
+    </figure>
+
+    <h3 style="margin-top:32px">The bridge fails closed</h3>
+    <div class="prose">
+      <ul class="clean">
+        <li><strong>Opaque atoms.</strong> One atom per occurrence of an expression; no rule enters an atom.</li>
+        <li><strong>Round trip and translation validation</strong> catch printing and reading errors on every query.</li>
+        <li><strong>Outside the model</strong>: operations that tell collation-equivalent strings apart after a
+        de-duplication (<code>collation_law.py</code>) and results that SQL does not determine
+        (<code>determinism.py</code>) are rejected.</li>
+        <li><strong>Negative control.</strong> <code>--flip</code> expects the opposite relation and must report
+        violations; the README records 759 on 200 generated set queries.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Results so far</h2>
+    <p class="muted small">State of branch <code>feature/pipeline-dev</code> at <code>c575961</code>. Each number names its source.</p>
+    <div class="grid g4">
+      <div class="card stat">
+        <div class="num">36</div>
+        <div class="label">proved rules plugged in</div>
+        <div class="src">10 predicate, 14 query, 12 value rules; <code>theories/Registry.v</code></div>
+      </div>
+      <div class="card stat">
+        <div class="num">0</div>
+        <div class="label">axioms in the set part</div>
+        <div class="src">the value part uses the 3 axioms of Rocq's <code>Reals</code>; README, "What is proved"</div>
+      </div>
+      <div class="card stat">
+        <div class="num">64</div>
+        <div class="label">SQLite pairs, 5 bugs</div>
+        <div class="src">reduced and bisected to the introducing and fixing commits; <code>results/sqlite-campaign.md</code></div>
+      </div>
+      <div class="card stat">
+        <div class="num">28</div>
+        <div class="label">candidate server defects</div>
+        <div class="src">reduced scripts in <code>data/</code>, none reported upstream; README table</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px">Candidate defects by server</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Server</th><th>Issues</th><th class="n">Count</th></tr></thead>
+        <tbody>
+          <tr><td>MariaDB</td><td>003, 005, 006, 009–014</td><td class="n">9</td></tr>
+          <tr><td>MySQL</td><td>008, 015, 025–032 (025–032 found by audits of SQLMRLab's checker)</td><td class="n">10</td></tr>
+          <tr><td>TiDB</td><td>016–019 (017 is an error, not a wrong result)</td><td class="n">4</td></tr>
+          <tr><td>PolarDB-X</td><td>020, 021, 022, 024</td><td class="n">4</td></tr>
+          <tr><td>OceanBase</td><td>023</td><td class="n">1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:32px">On the original tool's own queries</h3>
+    <div class="prose">
+      <p class="small">The 870 queries the Python generator produced, on MariaDB 10.11.14 with every check
+      of the current version (README, "Measured"): 304 supported for the set rules, 3863 checks passed,
+      2 violations (both <code>BIT</code> candidates, issues 005 and 006); 195 supported for the value and
+      HAVING rules, 1903 checks passed, no violation.</p>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <div class="wrap">
+    <h2>What is proved and what is trusted</h2>
+    <div class="grid g3">
+      <div class="card accent">
+        <h3>Verified</h3>
+        <p class="small">The rules, the engines and the registry, with respect to the model of
+        <code>Semantics.v</code>, for every lawful world. No <code>Admitted</code> in
+        <code>theories/</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Trusted, not verified</h3>
+        <p class="small">Rocq's kernel and extraction, <code>cli/main.ml</code>, the bridge and sqlglot, the
+        checker and its tolerances, the list of monotone functions, and the claim that the server behaves
+        as a lawful world.</p>
+      </div>
+      <div class="card">
+        <h3>Outside the model</h3>
+        <p class="small">Approximate arithmetic, errors and overflow, plan-dependent behaviour such as
+        grouping by <code>DOUBLE</code> values, collations with contractions in <code>LIKE</code> or
+        <code>REGEXP</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <h2>What comes next</h2>
+    <ol class="steps prose">
+      <li><strong>Integer division and remainder.</strong> <code>EDiv</code> and <code>EMod</code> are in the
+      terms and the worlds (added for SQLMRLab's text front end); no ValScope rule and no part of the bridge
+      uses them yet.</li>
+      <li><strong>Wider SQL, when the owner resumes it in SQLMRLab</strong>: <code>IN (...)</code> lists,
+      <code>BETWEEN</code>, <code>CASE</code> / <code>COALESCE</code>, scalar sub-queries, functions, decimals,
+      dates, windows, more dialects. Each adds constructors to <code>Syntax.v</code> and fields or laws to
+      <code>Semantics.v</code>.</li>
+      <li><strong>Open problems</strong> (<a href="../../issues/004-open-problems.md">issue 004</a>): value
+      mutation through more than one derived table or through joins, per-operation collations in the world,
+      a PostgreSQL target, and reports upstream for the candidate defects.</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="../handbook/handbook.en.md">Handbook</a>
+      <a href="../slides/slides.en.html">Slides</a>
+      <a href="../rocq-vs-python.en.md">Rocq versus Python</a>
+      <a href="../USAGE.md">Usage guide</a>
+      <a href="../../README.md">README</a>
+      <a href="index.zh.html" hreflang="zh">Chinese version</a>
+    </div>
+    <p>Describes branch <code>feature/pipeline-dev</code> at commit <code>c575961</code>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

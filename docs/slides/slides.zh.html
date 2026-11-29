@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValScope 幻灯片</title>
+<style>
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --surface-2: #f2f3f1;
+  --text: #1c1f1e;
+  --muted: #5b625f;
+  --line: #d9dcd8;
+  --accent: #0f6e66;
+  --accent-soft: #e3f1ef;
+  --accent-text: #0b5a53;
+  --code-bg: #eff1ee;
+  --stage: #2a2f2d;
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--stage); font-family: var(--sans); color: var(--text); overflow: hidden; }
+.deck { position: fixed; inset: 0; }
+.slide {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  margin: -360px 0 0 -640px;
+  transform: scale(var(--s, 1));
+  background: var(--bg);
+  padding: 64px 80px 56px;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.slide.active { display: flex; }
+.slide::after {
+  content: attr(data-n);
+  position: absolute; right: 40px; bottom: 26px;
+  font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.slide::before {
+  content: ""; position: absolute; left: 80px; top: 0; width: 64px; height: 6px; background: var(--accent);
+}
+.kicker { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); font-weight: 650; margin: 0 0 10px; }
+h1 { font-size: 64px; line-height: 1.08; margin: 0 0 24px; letter-spacing: -.02em; }
+h2 { font-size: 40px; line-height: 1.15; margin: 0 0 28px; letter-spacing: -.01em; }
+h3 { font-size: 23px; margin: 0 0 10px; line-height: 1.3; }
+p, li { font-size: 23px; line-height: 1.5; }
+p { margin: 0 0 16px; }
+ul { margin: 0; padding-left: 1.1em; }
+li { margin: 0 0 12px; }
+li::marker { color: var(--accent); }
+.muted { color: var(--muted); }
+.small, .small p, .small li { font-size: 18px; }
+.lead { font-size: 27px; color: var(--muted); line-height: 1.45; max-width: 980px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .05em .3em; border-radius: 4px; }
+pre { font-family: var(--mono); font-size: 19px; line-height: 1.55; background: var(--code-bg); border-radius: 10px; padding: 18px 22px; margin: 0 0 16px; white-space: pre; }
+pre .hl { color: var(--accent-text); font-weight: 700; }
+.cols { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; align-items: start; }
+.card code { white-space: nowrap; }
+.cols3 { display: grid; gap: 22px; grid-template-columns: repeat(3, 1fr); }
+.cols4 { display: grid; gap: 20px; grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+.card.accent { border-color: var(--accent); background: var(--accent-soft); }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.num { font-size: 64px; font-weight: 750; line-height: 1; color: var(--accent-text); letter-spacing: -.02em; margin-bottom: 10px; }
+.src { font-size: 15px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 19px; vertical-align: top; }
+th { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.rel { display: inline-block; font-family: var(--mono); font-size: 17px; padding: 2px 12px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent-text); margin: 4px 6px 4px 0; }
+.foot { margin-top: auto; font-size: 15px; color: var(--muted); }
+.title-slide { justify-content: center; }
+.title-slide .meta { font-size: 19px; color: var(--muted); margin-top: 28px; line-height: 1.6; }
+.title-slide a { color: var(--accent-text); }
+svg { display: block; width: 100%; height: auto; }
+.d-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.2; }
+.d-box.v { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.d-box.sut { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 5 4; }
+.d-t { fill: var(--text); font-family: var(--sans); font-size: 15px; font-weight: 650; }
+.d-f { fill: var(--muted); font-family: var(--mono); font-size: 12px; }
+.d-s { fill: var(--muted); font-family: var(--sans); font-size: 12.5px; }
+.d-l { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
+.d-a { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.d-a.v { stroke: var(--accent); }
+.d-a.x { stroke-dasharray: 4 4; }
+.d-head { fill: var(--muted); }
+.d-head.v { fill: var(--accent); }
+.ui { position: fixed; right: 14px; top: 12px; z-index: 2; display: flex; gap: 10px; font-size: 13px; }
+.ui a, .ui span { color: #d6dbd8; text-decoration: none; background: rgba(0,0,0,.35); padding: 4px 10px; border-radius: 999px; }
+.hint { position: fixed; left: 14px; bottom: 10px; color: #aab2ae; font-size: 12px; z-index: 2; }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: var(--bg); }
+  .deck { position: static; }
+  .slide { display: flex !important; position: relative; left: 0; top: 0; margin: 0; transform: none; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .ui, .hint { display: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+h1, h2 { letter-spacing: 0; }
+p, li { line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="ui"><a href="slides.en.html" hreflang="en">English</a><span id="pos">1 / 18</span></div>
+<div class="hint">← → 或空格键翻页</div>
+<div class="deck">
+
+<section class="slide title-slide">
+  <p class="kicker">ValScope · 数据库系统的蜕变测试</p>
+  <h1>每一条变异规则<br>都是一条定理</h1>
+  <p class="lead">规则以及应用规则的引擎都在 Rocq 中证明并抽取为 OCaml；一层 Python 桥接代码在真实服务器上运行它们，
+  凡是无法忠实编码的内容一律拒绝。</p>
+  <p class="meta">分支 <code>feature/pipeline-dev</code>，提交 <code>c575961</code> · 所有数字均引自仓库中的文件<br>
+  <a href="slides.en.html">English</a> · <a href="../site/index.zh.html">网页</a> · <a href="../handbook/handbook.zh.md">手册</a></p>
+</section>
+
+<section class="slide">
+  <p class="kicker">问题</p>
+  <h2>逻辑错误返回错误答案，却不会崩溃</h2>
+  <ul>
+    <li>错误的结果看起来和正确的结果没有区别：要发现它需要一个预言机，而对任意查询并不存在预言机。</li>
+    <li><strong>蜕变测试</strong>用两条查询之间的关系代替预言机。</li>
+    <li>把 Q 改写成变体 Q′，使两者的结果满足已知关系；两者都执行，关系不成立时报告。</li>
+    <li>改写必须在每个数据库中都正确：一条错误的规则意味着源源不断的误报。</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker">两类关系</p>
+  <h2>行的包含，或值按已知方向变化</h2>
+  <div class="cols">
+    <div>
+      <h3>集合语义：<code>Up</code> / <code>Down</code></h3>
+<pre>Q : SELECT a FROM t WHERE a <span class="hl">&lt;</span> 5
+Q′: SELECT a FROM t WHERE a <span class="hl">&lt;=</span> 5
+cmp-weaken, Up:
+    rows(Q) ⊆ rows(Q′)   (按袋)</pre>
+      <p class="small muted">变体返回原结果行的超袋或子袋。</p>
+    </div>
+    <div>
+      <h3>值语义：只改动一个项</h3>
+<pre>Q : SELECT g, <span class="hl">MIN</span>(x) FROM t GROUP BY g
+Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
+MIN-&gt;MAX, Le:
+    行一一对应，值 ≤</pre>
+      <p><span class="rel">Le</span><span class="rel">Ge</span><span class="rel">AwayZero</span><span class="rel">TowardOne</span><span class="rel">AwayOne</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">起点</p>
+  <h2>一个带 26 条规则表的 Python 工具</h2>
+  <div class="cols">
+    <ul>
+      <li><code>vanilla-python</code> 分支：生成器、集合变异器、值变异器，共 13 901 行 Python。</li>
+      <li>其 README 列出在 MySQL、MariaDB、OceanBase、Percona、PolarDB 和 TiDB 中发现的 <strong>67 个缺陷</strong>，其中 <strong>57 个</strong>经开发者确认。</li>
+      <li>规则 1–17 改变行（DISTINCT、UNION、WHERE→TRUE、LIKE、连接等），规则 18–26 改变值（MIN→MAX、SUM(c·k)、expr+k 等）。</li>
+    </ul>
+    <div class="card small">
+      <h3>运行方式</h3>
+      <ul>
+        <li>生成 1000 条查询，保留能执行的；</li>
+        <li><strong>预处理</strong>：删除 <code>GROUP BY</code>、<code>LIMIT</code>、窗口函数，把连接强制改为内连接；</li>
+        <li>每个节点一个变体，值规则随机选一种变化；</li>
+        <li>在 Python 中比较，数字先舍入。</li>
+      </ul>
+      <p class="src">vanilla-python: main.py, changeAST.py, mutator/*.py</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">审计 · issues/001</p>
+  <h2>抽查到的每个报告都是误报</h2>
+  <div class="cols">
+    <div>
+      <div class="num">97 → 52 → 1</div>
+      <p>值变异器在 MariaDB 10.11.14 上的报告数（6 个种子 × 800 条查询）：修复前，以及两轮修复之后。</p>
+      <p class="src">issues/001-mutation-soundness-audit.md，"Progress"</p>
+    </div>
+    <ul class="small">
+      <li>x 为负时 <code>SIN/COS/TAN/LOG(x) * k</code> 反而变小：56 个报告；规则 26 对负值不可靠。</li>
+      <li><code>NOT</code>、外连接和子查询之下的极性没有完整定义。</li>
+      <li>结果用 Python 的相等来比较，而不是服务器的排序规则。</li>
+      <li>预处理改写了被测查询。</li>
+      <li>问题 8，也就是计划：<strong>形式化 SQL 片段，并在 Rocq 中证明每条规则</strong>。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">核心思想 · theories/Rule.v</p>
+  <h2>规则是一个记录，最后一个字段就是它的证明</h2>
+<pre>Record qrule := mk_qrule { qr_name : string; qr_dir : dir;
+  qr_fun   : query -&gt; list query;
+  <span class="hl">qr_sound : forall q q', In q' (qr_fun q) -&gt; dle q_le qr_dir q q'</span> }.
+
+Definition f_true (p : pred) : list pred :=
+  match p with PTrue =&gt; [] | _ =&gt; [PTrue] end.        (* cond-&gt;TRUE, Up *)</pre>
+  <ul>
+    <li>没有定理就没有规则；<code>q_le</code> 是对<em>每个</em>数据库和上下文成立的袋包含。</li>
+    <li>添加规则：一个改写、它的定理、<code>Registry.v</code> 中的一行。</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker">语义 · theories/Semantics.v、Bag.v</p>
+  <h2>用"世界"代替方言</h2>
+  <div class="cols">
+    <div>
+      <p>服务器之间的一切差异都是记录 <code>db_t</code>（一个<strong>世界</strong>）的字段：</p>
+      <ul class="small">
+        <li><code>vcmp</code>：三值比较、类型转换</li>
+        <li><code>vadd vmul vdiv vmod</code>：算术</li>
+        <li><code>veq</code>：DISTINCT、集合运算、IN 所用的排序规则等价</li>
+        <li><code>to_text</code>、<code>ceq</code>：LIKE / REGEXP 的字符</li>
+        <li><code>atoms</code>、<code>eatoms</code>、<code>qatoms</code>：不透明部分</li>
+      </ul>
+    </div>
+    <div>
+      <p>它的<strong>定律</strong>要求每个运算都尊重 <code>veq</code>。每条定理对所有合法世界成立。</p>
+      <div class="card accent small">
+        <p>在大小写不敏感的排序规则下，<code>DISTINCT</code> 保留 <code>'a'</code> 还是 <code>'A'</code>，SQL 并不规定，所以包含关系是<strong>模排序规则</strong>陈述的。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">一个引擎 · theories/Engine.v、Counter.v</p>
+  <h2>凡是安全的位置都应用，只证明一次</h2>
+  <div class="cols">
+    <table>
+      <thead><tr><th>位置</th><th>如何进入</th></tr></thead>
+      <tbody>
+        <tr><td><code>NOT a</code></td><td>方向取反</td></tr>
+        <tr><td><code>AND</code>、<code>OR</code>、<code>UNION</code>、<code>INTERSECT</code></td><td>两个操作数</td></tr>
+        <tr><td><code>EXCEPT</code></td><td>左侧；右侧方向取反</td></tr>
+        <tr><td><code>EXISTS</code>、<code>IN</code></td><td>子查询</td></tr>
+        <tr><td><code>INNER JOIN</code></td><td><code>ON</code> 和两个输入</td></tr>
+        <tr><td><code>LEFT JOIN</code></td><td>只进入左输入</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <p><code>engine_sound</code>：对任意规则表，每个 <code>Up</code> 变体都在原查询之上，每个 <code>Down</code> 变体都在其下。</p>
+      <p class="small"><code>Counter.v</code> 用一个具体的世界证明被跳过的位置不是单调的：
+      <code>left_join_on_not_monotone</code>、<code>left_join_right_not_monotone</code>、<code>limit_not_monotone</code>。</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">规则 · theories/Registry.v</p>
+  <h2>36 个插件，编号沿用原规则表</h2>
+  <div class="cols">
+    <div class="card small">
+      <h3>10 条谓词规则 + 14 条查询规则</h3>
+      <p><code>cond-&gt;TRUE</code> (5, 12, 15) · <code>cond-&gt;FALSE</code> (6, 13, 16) · <code>AND-drop-operand</code> (11) · <code>OR-drop-operand</code> · <code>cmp-weaken</code> / <code>-strengthen</code> (8–10) · <code>LIKE-</code> (7) · <code>REGEXP-</code> (14) · <code>DISTINCT-drop</code> / <code>-add</code> (1) · <code>UNION</code> ↔ <code>UNION ALL</code> (2) · <code>EXCEPT-&gt;left</code> (3) · <code>INTERSECT</code> ↔ <code>UNION</code> (4) · <code>INNER</code> ↔ <code>LEFT JOIN</code> (17) · <code>INTERSECT</code> / <code>EXCEPT</code> ↔ <code>ALL</code></p>
+    </div>
+    <div class="card small">
+      <h3>12 条值规则（18–26）</h3>
+      <p><code>COUNT</code> ↔ <code>COUNT(DISTINCT)</code> · <code>AVG-&gt;MAX</code> · <code>MIN</code> ↔ <code>MAX</code> · <code>VAR_SAMP</code> ↔ <code>STDDEV_SAMP</code>（<code>TowardOne</code>、<code>AwayOne</code>）· <code>SUM(c*2)</code> · <code>expr+3</code> · <code>expr*2</code> · <code>FUNC(a+3)</code> · 仅当 <code>c</code> 非负时的 <code>FUNC(c*2)</code></p>
+      <p>依赖数据的前提（正负、小于还是大于 1）被转化成关系本身，因此对数据没有任何假设。</p>
+    </div>
+  </div>
+  <p class="foot">名字即 <code>valscope_mutate --rules</code> 的输出；括号中的数字是原规则编号。规则 6、13、16 以及规则 1 的反方向在 Python 代码中不可达（issue 004 A.7）。</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">从定理到二进制</p>
+  <h2>抽取，同时让规则类型保持抽象</h2>
+  <svg viewBox="0 0 860 300" role="img" aria-label="从定理到变异器二进制">
+    <defs>
+      <marker id="s1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="s1v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+    <rect class="d-box v" x="20" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="36" y="58">规则 = 改写 + 证明</text>
+    <text class="d-f" x="36" y="80">f_true_sound → r_true</text>
+    <text class="d-s" x="36" y="102">StdRules.v · VRules.v · …</text>
+    <rect class="d-box v" x="320" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="336" y="58">Registry.v</text>
+    <text class="d-s" x="336" y="80">谓词 10 · 查询 14 · 值 12</text>
+    <text class="d-f" x="336" y="102">mutate_sound, …</text>
+    <rect class="d-box v" x="620" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="636" y="58">Engine.v · VEngine.v</text>
+    <text class="d-f" x="636" y="80">mut_q_in, mut_q, vmut</text>
+    <text class="d-s" x="636" y="102">engine_sound：只证一次</text>
+    <line class="d-a v" x1="240" y1="74" x2="316" y2="74" marker-end="url(#s1v)"/>
+    <line class="d-a v" x1="540" y1="74" x2="616" y2="74" marker-end="url(#s1v)"/>
+    <text class="d-l" x="278" y="66" text-anchor="middle">登记</text>
+    <text class="d-l" x="578" y="66" text-anchor="middle">规则表</text>
+    <rect class="d-box v" x="620" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="636" y="218">Extract.v</text>
+    <text class="d-f" x="636" y="240">valscope_core.ml</text>
+    <text class="d-s" x="636" y="262">擦除证明 · make</text>
+    <rect class="d-box" x="320" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="336" y="218">cli/valscope_mutate</text>
+    <text class="d-f" x="336" y="240">cli/main.ml</text>
+    <text class="d-s" x="336" y="262">规则类型变为抽象类型</text>
+    <rect class="d-box sut" x="20" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="36" y="218">cli/forge_*.ml</text>
+    <text class="d-s" x="36" y="240">手工构造的规则记录</text>
+    <text class="d-s" x="36" y="262">必须编译失败</text>
+    <line class="d-a v" x1="730" y1="118" x2="730" y2="186" marker-end="url(#s1v)"/>
+    <text class="d-l" x="740" y="157">抽取</text>
+    <line class="d-a" x1="620" y1="234" x2="544" y2="234" marker-end="url(#s1a)"/>
+    <text class="d-l" x="582" y="226" text-anchor="middle">make cli</text>
+    <line class="d-a x" x1="240" y1="234" x2="316" y2="234" marker-end="url(#s1a)"/>
+    <text class="d-l" x="278" y="226" text-anchor="middle">被拒绝</text>
+  </svg>
+  <p class="foot">抽取出的记录不带证明；<code>make check-abstract</code> 检查手工构造的规则无法编译。</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">运行时</p>
+  <h2>一条查询经过流水线的过程</h2>
+  <svg viewBox="0 0 940 430" role="img" aria-label="运行时流水线" style="max-height:500px">
+    <defs>
+      <marker id="s2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="s2v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+    <rect class="d-box" x="20" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="34" y="68">SQL 查询</text>
+    <text class="d-f" x="34" y="90">as written</text>
+    <text class="d-s" x="34" y="112">MySQL 或 SQLite 文本</text>
+    <rect class="d-box" x="260" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="274" y="68">Translation</text>
+    <text class="d-f" x="274" y="90">bridge/sql_bridge.py</text>
+    <text class="d-s" x="274" y="112">否则 Unsupported</text>
+    <rect class="d-box v" x="500" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="514" y="68">valscope_mutate</text>
+    <text class="d-f" x="514" y="90">extracted engine</text>
+    <text class="d-s" x="514" y="112">所有规则、所有位置</text>
+    <rect class="d-box" x="740" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="754" y="68">Printer</text>
+    <text class="d-f" x="754" y="90">bridge/printer.py</text>
+    <text class="d-s" x="754" y="112">往返检查，不过则丢弃</text>
+    <line class="d-a" x1="200" y1="84" x2="256" y2="84" marker-end="url(#s2a)"/>
+    <text class="d-l" x="230" y="76" text-anchor="middle">sqlglot</text>
+    <line class="d-a v" x1="440" y1="84" x2="496" y2="84" marker-end="url(#s2v)"/>
+    <text class="d-l" x="470" y="76" text-anchor="middle">项</text>
+    <line class="d-a v" x1="680" y1="84" x2="736" y2="84" marker-end="url(#s2v)"/>
+    <text class="d-l" x="710" y="76" text-anchor="middle">变体</text>
+    <rect class="d-box" x="740" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="754" y="228">run_on_db.py</text>
+    <text class="d-f" x="754" y="250">campaign_*.py</text>
+    <text class="d-s" x="754" y="272">Q、重打印的 Q、变体</text>
+    <rect class="d-box" x="500" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="514" y="228">checker.py</text>
+    <text class="d-f" x="514" y="250">judge</text>
+    <text class="d-s" x="514" y="272">定理所述的关系</text>
+    <rect class="d-box" x="260" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="274" y="228">判定</text>
+    <text class="d-f" x="274" y="250">--out JSON lines</text>
+    <text class="d-s" x="274" y="272">ok · collation · VIOLATION</text>
+    <line class="d-a" x1="830" y1="128" x2="830" y2="196" marker-end="url(#s2a)"/>
+    <text class="d-l" x="840" y="167">SQL</text>
+    <line class="d-a" x1="740" y1="244" x2="684" y2="244" marker-end="url(#s2a)"/>
+    <text class="d-l" x="710" y="236" text-anchor="middle">结果</text>
+    <line class="d-a" x1="500" y1="244" x2="444" y2="244" marker-end="url(#s2a)"/>
+    <rect class="d-box sut" x="740" y="350" width="180" height="64" rx="8"/>
+    <text class="d-t" x="754" y="376">被测 DBMS</text>
+    <text class="d-s" x="754" y="398">MySQL 系、SQLite</text>
+    <line class="d-a" x1="800" y1="288" x2="800" y2="346" marker-end="url(#s2a)"/>
+    <line class="d-a" x1="860" y1="350" x2="860" y2="292" marker-end="url(#s2a)"/>
+    <text class="d-l" x="792" y="322" text-anchor="end">查询</text>
+    <text class="d-l" x="868" y="322">行</text>
+    <rect class="d-box v" x="24" y="210" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="223">在 Rocq 中验证</text>
+    <rect class="d-box" x="24" y="240" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="253">Python，未验证</text>
+    <rect class="d-box sut" x="24" y="270" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="283">被测系统</text>
+  </svg>
+</section>
+
+<section class="slide">
+  <p class="kicker">桥接层 · bridge/</p>
+  <h2>未经验证，所以"失败即关闭"</h2>
+  <div class="cols">
+    <ul class="small">
+      <li><strong>不透明原子</strong>：表达式每出现一次就是一个原子；任何规则都不进入原子内部。</li>
+      <li><strong>往返检查</strong>：每个打印出的变体都重新解析，必须得到引擎产生的那个项。</li>
+      <li><strong>翻译验证</strong>：原样的查询与重新打印的查询在服务器上必须给出相同结果。</li>
+    </ul>
+    <ul class="small">
+      <li><strong>排序规则定律</strong>：在去重之后区分等价字符串的运算属于模型之外（<code>collation_law.py</code>）。</li>
+      <li><strong>确定性</strong>：SQL 不能确定其结果的构造一律拒绝（<code>determinism.py</code>）。</li>
+      <li><strong>负对照</strong>：<code>--flip</code> 必须报告违例；在 200 条生成的集合查询上报告 759 个（README）。</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">检查器 · bridge/checker.py</p>
+  <h2>精确判定定理所陈述的关系</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>集合规则</h3>
+      <p class="small">按规则方向判定袋包含，<strong>逐个结果列</strong>使用服务器的字符串相等（MariaDB / MySQL 用 <code>WEIGHT_STRING</code>，SQLite 用 <code>NOCASE</code> / <code>RTRIM</code>）。只在排序规则意义下成立的包含判为 <code>collation</code>，而不是违例。</p>
+    </div>
+    <div class="card">
+      <h3>值规则</h3>
+      <p class="small">以二分图匹配寻找一一对应：被变异列之外各行相等，列内满足关系。在 <code>DISTINCT</code> 之下检查 <code>VDistinct.v</code> 的覆盖关系。</p>
+    </div>
+  </div>
+  <p class="foot">整数和定点小数精确比较；浮点容差及其代价列在 README 的 "What the checker tolerates" 中。</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">目前的结果</p>
+  <h2>已验证的变异器发现了什么</h2>
+  <div class="cols4">
+    <div class="card"><div class="num">36</div><p class="small">条已证明并接入的规则</p><p class="src">theories/Registry.v</p></div>
+    <div class="card"><div class="num">0</div><p class="small">集合部分使用的公理；值部分使用标准 <code>Reals</code> 库的 3 条公理</p><p class="src">README "What is proved"</p></div>
+    <div class="card"><div class="num">64</div><p class="small">个 SQLite 查询对，来自 5 个缺陷，均已约简和二分定位</p><p class="src">results/sqlite-campaign.md</p></div>
+    <div class="card"><div class="num">28</div><p class="small">个候选服务器缺陷，均未向上游报告</p><p class="src">README、issues/</p></div>
+  </div>
+  <p class="foot" style="margin-top:28px">在 Python 生成器的 870 条查询上（MariaDB 10.11.14，README "Measured"）：集合规则支持 304 条，3863 次检查通过，2 个违例（<code>BIT</code>）；值与 HAVING 规则支持 195 条，1903 次检查通过，0 个违例。</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">候选缺陷 · issues/</p>
+  <h2>约简后的脚本，在 CI 中反复运行</h2>
+  <table>
+    <thead><tr><th>服务器</th><th>问题编号</th><th class="n">数量</th></tr></thead>
+    <tbody>
+      <tr><td>MariaDB</td><td>003、005、006、009–014</td><td class="n">9</td></tr>
+      <tr><td>MySQL</td><td>008、015；025–032 由对 SQLMRLab 检查器的审计发现</td><td class="n">10</td></tr>
+      <tr><td>TiDB</td><td>016–019（017 是报错，不是错误结果）</td><td class="n">4</td></tr>
+      <tr><td>PolarDB-X</td><td>020、021、022、024</td><td class="n">4</td></tr>
+      <tr><td>OceanBase</td><td>023</td><td class="n">1</td></tr>
+    </tbody>
+  </table>
+  <p class="foot">例如 009：<code>SELECT DISTINCT g + 0, MAX(x) * 2, AVG(g) FROM t GROUP BY g</code> 在每一行上都返回最后一个分组的 <code>AVG</code>（MariaDB）。</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">可信基</p>
+  <h2>证明了什么、信任了什么、模型之外有什么</h2>
+  <div class="cols3">
+    <div class="card accent small"><h3>已验证</h3><p>规则、引擎和注册表，对 <code>Semantics.v</code> 的每个合法世界成立。没有 <code>Admitted</code>。</p></div>
+    <div class="card small"><h3>可信</h3><p>Rocq 的内核与抽取、<code>cli/main.ml</code>、桥接层与 sqlglot、检查器的容差、单调函数列表，以及"服务器的行为是一个合法世界"。</p></div>
+    <div class="card small"><h3>模型之外</h3><p>近似算术、错误与溢出、依赖执行计划的行为（如按 <code>DOUBLE</code> 分组）、<code>LIKE</code> 中带缩约的排序规则。</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">下一步</p>
+  <h2>现状与后续变化</h2>
+  <ul>
+    <li><strong>整数除法与取余</strong>：<code>EDiv</code>、<code>EMod</code> 已为 SQLMRLab 的文本前端加入项和世界；目前还没有 ValScope 规则或桥接层代码用到它们。</li>
+    <li><strong>更宽的 SQL</strong>，在 SQLMRLab 中被所有者暂停：<code>IN (...)</code>、<code>BETWEEN</code>、<code>CASE</code> / <code>COALESCE</code>、标量子查询、函数、定点小数、日期、窗口、方言。</li>
+    <li><strong>未解决的问题</strong>（issue 004）：穿过连接或多个派生表的值变异、按运算表示排序规则、PostgreSQL 目标、向上游报告。</li>
+  </ul>
+</section>
+
+<section class="slide title-slide">
+  <p class="kicker">延伸阅读</p>
+  <h2><code>docs/</code> 中的文档</h2>
+  <ul>
+    <li><a href="../handbook/handbook.zh.md">手册</a>：每个文件、定义和定理，并链接到代码。</li>
+    <li><a href="../site/index.zh.html">网页</a>：项目的来龙去脉与架构。</li>
+    <li><a href="../rocq-vs-python.zh.md">Rocq 与 Python 对比</a>：与原工具相比改变了什么。</li>
+    <li><a href="../USAGE.md">USAGE.md</a>（英文）：构建、运行、测试活动、添加规则。</li>
+  </ul>
+</section>
+
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var pos = document.getElementById('pos');
+  var i = 0;
+  slides.forEach(function (s, k) { s.setAttribute('data-n', (k + 1) + ' / ' + slides.length); });
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    document.documentElement.style.setProperty('--s', s);
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    pos.textContent = (i + 1) + ' / ' + slides.length;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    show(e.clientX > window.innerWidth / 2 ? i + 1 : i - 1);
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

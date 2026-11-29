@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ValScope slides</title>
+<style>
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --surface-2: #f2f3f1;
+  --text: #1c1f1e;
+  --muted: #5b625f;
+  --line: #d9dcd8;
+  --accent: #0f6e66;
+  --accent-soft: #e3f1ef;
+  --accent-text: #0b5a53;
+  --code-bg: #eff1ee;
+  --stage: #2a2f2d;
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--stage); font-family: var(--sans); color: var(--text); overflow: hidden; }
+.deck { position: fixed; inset: 0; }
+.slide {
+  position: absolute; left: 50%; top: 50%;
+  width: 1280px; height: 720px;
+  margin: -360px 0 0 -640px;
+  transform: scale(var(--s, 1));
+  background: var(--bg);
+  padding: 64px 80px 56px;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.slide.active { display: flex; }
+.slide::after {
+  content: attr(data-n);
+  position: absolute; right: 40px; bottom: 26px;
+  font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.slide::before {
+  content: ""; position: absolute; left: 80px; top: 0; width: 64px; height: 6px; background: var(--accent);
+}
+.kicker { font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); font-weight: 650; margin: 0 0 10px; }
+h1 { font-size: 64px; line-height: 1.08; margin: 0 0 24px; letter-spacing: -.02em; }
+h2 { font-size: 40px; line-height: 1.15; margin: 0 0 28px; letter-spacing: -.01em; }
+h3 { font-size: 23px; margin: 0 0 10px; line-height: 1.3; }
+p, li { font-size: 23px; line-height: 1.5; }
+p { margin: 0 0 16px; }
+ul { margin: 0; padding-left: 1.1em; }
+li { margin: 0 0 12px; }
+li::marker { color: var(--accent); }
+.muted { color: var(--muted); }
+.small, .small p, .small li { font-size: 18px; }
+.lead { font-size: 27px; color: var(--muted); line-height: 1.45; max-width: 980px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--code-bg); padding: .05em .3em; border-radius: 4px; }
+pre { font-family: var(--mono); font-size: 19px; line-height: 1.55; background: var(--code-bg); border-radius: 10px; padding: 18px 22px; margin: 0 0 16px; white-space: pre; }
+pre .hl { color: var(--accent-text); font-weight: 700; }
+.cols { display: grid; gap: 28px; grid-template-columns: 1fr 1fr; align-items: start; }
+.card code { white-space: nowrap; }
+.cols3 { display: grid; gap: 22px; grid-template-columns: repeat(3, 1fr); }
+.cols4 { display: grid; gap: 20px; grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+.card.accent { border-color: var(--accent); background: var(--accent-soft); }
+.card p:last-child, .card ul:last-child { margin-bottom: 0; }
+.num { font-size: 64px; font-weight: 750; line-height: 1; color: var(--accent-text); letter-spacing: -.02em; margin-bottom: 10px; }
+.src { font-size: 15px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 19px; vertical-align: top; }
+th { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.rel { display: inline-block; font-family: var(--mono); font-size: 17px; padding: 2px 12px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent-text); margin: 4px 6px 4px 0; }
+.foot { margin-top: auto; font-size: 15px; color: var(--muted); }
+.title-slide { justify-content: center; }
+.title-slide .meta { font-size: 19px; color: var(--muted); margin-top: 28px; line-height: 1.6; }
+.title-slide a { color: var(--accent-text); }
+svg { display: block; width: 100%; height: auto; }
+.d-box { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.2; }
+.d-box.v { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.d-box.sut { fill: var(--surface); stroke: var(--muted); stroke-dasharray: 5 4; }
+.d-t { fill: var(--text); font-family: var(--sans); font-size: 15px; font-weight: 650; }
+.d-f { fill: var(--muted); font-family: var(--mono); font-size: 12px; }
+.d-s { fill: var(--muted); font-family: var(--sans); font-size: 12.5px; }
+.d-l { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
+.d-a { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.d-a.v { stroke: var(--accent); }
+.d-a.x { stroke-dasharray: 4 4; }
+.d-head { fill: var(--muted); }
+.d-head.v { fill: var(--accent); }
+.ui { position: fixed; right: 14px; top: 12px; z-index: 2; display: flex; gap: 10px; font-size: 13px; }
+.ui a, .ui span { color: #d6dbd8; text-decoration: none; background: rgba(0,0,0,.35); padding: 4px 10px; border-radius: 999px; }
+.hint { position: fixed; left: 14px; bottom: 10px; color: #aab2ae; font-size: 12px; z-index: 2; }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { height: auto; overflow: visible; background: var(--bg); }
+  .deck { position: static; }
+  .slide { display: flex !important; position: relative; left: 0; top: 0; margin: 0; transform: none; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .ui, .hint { display: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<div class="ui"><a href="slides.zh.html" hreflang="zh">Chinese</a><span id="pos">1 / 18</span></div>
+<div class="hint">← → or space to move</div>
+<div class="deck">
+
+<section class="slide title-slide">
+  <p class="kicker">ValScope · metamorphic testing of database systems</p>
+  <h1>Every mutation rule<br>is a theorem</h1>
+  <p class="lead">Rules and the engine that applies them are proved in Rocq and extracted to OCaml;
+  a Python bridge runs them against real servers and refuses what it cannot encode faithfully.</p>
+  <p class="meta">Branch <code>feature/pipeline-dev</code> at <code>c575961</code> · numbers quoted from the repository's files<br>
+  <a href="slides.zh.html">Chinese version</a> · <a href="../site/index.en.html">web page</a> · <a href="../handbook/handbook.en.md">handbook</a></p>
+</section>
+
+<section class="slide">
+  <p class="kicker">The problem</p>
+  <h2>Logic bugs return wrong answers and nothing crashes</h2>
+  <ul>
+    <li>A wrong result looks like any other result: finding it needs an oracle, and for an arbitrary query there is none.</li>
+    <li><strong>Metamorphic testing</strong> replaces the oracle by a relation between two queries.</li>
+    <li>Rewrite Q into a mutant Q′ whose result must stand in a known relation to Q's, run both, report when the relation fails.</li>
+    <li>The rewrite has to be right in every database: a wrong rule is a stream of false alarms.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker">Two kinds of relation</p>
+  <h2>Rows included, or values moved in a known direction</h2>
+  <div class="cols">
+    <div>
+      <h3>Set-semantic: <code>Up</code> / <code>Down</code></h3>
+<pre>Q : SELECT a FROM t WHERE a <span class="hl">&lt;</span> 5
+Q′: SELECT a FROM t WHERE a <span class="hl">&lt;=</span> 5
+cmp-weaken, Up:
+    rows(Q) ⊆ rows(Q′)   (as bags)</pre>
+      <p class="small muted">The mutant returns a super-bag or a sub-bag of the rows.</p>
+    </div>
+    <div>
+      <h3>Value-semantic: one item changes</h3>
+<pre>Q : SELECT g, <span class="hl">MIN</span>(x) FROM t GROUP BY g
+Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
+MIN-&gt;MAX, Le:
+    rows match one to one, value ≤</pre>
+      <p><span class="rel">Le</span><span class="rel">Ge</span><span class="rel">AwayZero</span><span class="rel">TowardOne</span><span class="rel">AwayOne</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Where it started</p>
+  <h2>A Python tool with a table of 26 rules</h2>
+  <div class="cols">
+    <ul>
+      <li>Branch <code>vanilla-python</code>: generator, set mutator, value mutator: 13 901 lines of Python in all.</li>
+      <li>Its README lists <strong>67 bugs</strong> in MySQL, MariaDB, OceanBase, Percona, PolarDB and TiDB, <strong>57 confirmed</strong> by developers.</li>
+      <li>Rules 1–17 change rows (DISTINCT, UNION, WHERE→TRUE, LIKE, joins, …), rules 18–26 change values (MIN→MAX, SUM(c·k), expr+k, …).</li>
+    </ul>
+    <div class="card small">
+      <h3>How it ran</h3>
+      <ul>
+        <li>generate 1000 queries, keep those that run;</li>
+        <li><strong>preprocess</strong>: drop <code>GROUP BY</code>, <code>LIMIT</code>, windows, force joins to inner;</li>
+        <li>apply one mutant per node, a random variant for values;</li>
+        <li>compare in Python, numbers rounded.</li>
+      </ul>
+      <p class="src">vanilla-python: main.py, changeAST.py, mutator/*.py</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The audit · issues/001</p>
+  <h2>Every sampled report was a false positive</h2>
+  <div class="cols">
+    <div>
+      <div class="num">97 → 52 → 1</div>
+      <p>value-mutator reports on MariaDB 10.11.14 (6 seeds × 800 queries), before the fixes and after two rounds of them.</p>
+      <p class="src">issues/001-mutation-soundness-audit.md, "Progress"</p>
+    </div>
+    <ul class="small">
+      <li><code>SIN/COS/TAN/LOG(x) * k</code> is smaller for negative x: 56 reports; rule 26 is unsound for negative values.</li>
+      <li>Polarity under <code>NOT</code>, outer joins and sub-queries had no complete definition.</li>
+      <li>Results compared with Python's equality, not the server's collation.</li>
+      <li>Preprocessing rewrote the query under test.</li>
+      <li>Problem 8, the plan: <strong>formalise the SQL fragment and prove every rule in Rocq</strong>.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The idea · theories/Rule.v</p>
+  <h2>A rule is a record whose last field is its proof</h2>
+<pre>Record qrule := mk_qrule { qr_name : string; qr_dir : dir;
+  qr_fun   : query -&gt; list query;
+  <span class="hl">qr_sound : forall q q', In q' (qr_fun q) -&gt; dle q_le qr_dir q q'</span> }.
+
+Definition f_true (p : pred) : list pred :=
+  match p with PTrue =&gt; [] | _ =&gt; [PTrue] end.        (* cond-&gt;TRUE, Up *)</pre>
+  <ul>
+    <li>No rule exists without its theorem; <code>q_le</code> is bag inclusion for <em>every</em> database and context.</li>
+    <li>Adding a rule: a rewrite, its theorem, one line in <code>Registry.v</code>.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="kicker">Semantics · theories/Semantics.v, Bag.v</p>
+  <h2>Worlds instead of a dialect</h2>
+  <div class="cols">
+    <div>
+      <p>Everything that differs between servers is a field of the record <code>db_t</code>, a <strong>world</strong>:</p>
+      <ul class="small">
+        <li><code>vcmp</code>: three-valued comparison, coercions</li>
+        <li><code>vadd vmul vdiv vmod</code>: arithmetic</li>
+        <li><code>veq</code>: the collation equivalence of DISTINCT, set operations, IN</li>
+        <li><code>to_text</code>, <code>ceq</code>: LIKE / REGEXP characters</li>
+        <li><code>atoms</code>, <code>eatoms</code>, <code>qatoms</code>: opaque parts</li>
+      </ul>
+    </div>
+    <div>
+      <p>Its <strong>laws</strong> say every operation respects <code>veq</code>. Every theorem holds for every lawful world.</p>
+      <div class="card accent small">
+        <p>Under a case-insensitive collation <code>DISTINCT</code> keeps <code>'a'</code> or <code>'A'</code> and SQL does not say which, so inclusion is stated <strong>modulo the collation</strong>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">One engine · theories/Engine.v, Counter.v</p>
+  <h2>Applied everywhere it is safe, proved once</h2>
+  <div class="cols">
+    <table>
+      <thead><tr><th>Position</th><th>Entered with</th></tr></thead>
+      <tbody>
+        <tr><td><code>NOT a</code></td><td>direction flipped</td></tr>
+        <tr><td><code>AND</code>, <code>OR</code>, <code>UNION</code>, <code>INTERSECT</code></td><td>both operands</td></tr>
+        <tr><td><code>EXCEPT</code></td><td>left; right flipped</td></tr>
+        <tr><td><code>EXISTS</code>, <code>IN</code></td><td>the sub-query</td></tr>
+        <tr><td><code>INNER JOIN</code></td><td><code>ON</code> and both inputs</td></tr>
+        <tr><td><code>LEFT JOIN</code></td><td>left input only</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <p><code>engine_sound</code>: every <code>Up</code> mutant is above the original, every <code>Down</code> mutant below, for any list of rules.</p>
+      <p class="small"><code>Counter.v</code> proves with a concrete world that the skipped positions are not monotone:
+      <code>left_join_on_not_monotone</code>, <code>left_join_right_not_monotone</code>, <code>limit_not_monotone</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The rules · theories/Registry.v</p>
+  <h2>36 plug-ins, numbered after the original table</h2>
+  <div class="cols">
+    <div class="card small">
+      <h3>10 predicate + 14 query rules</h3>
+      <p><code>cond-&gt;TRUE</code> (5, 12, 15) · <code>cond-&gt;FALSE</code> (6, 13, 16) · <code>AND-drop-operand</code> (11) · <code>OR-drop-operand</code> · <code>cmp-weaken</code> / <code>-strengthen</code> (8–10) · <code>LIKE-</code> (7) · <code>REGEXP-</code> (14) · <code>DISTINCT-drop</code> / <code>-add</code> (1) · <code>UNION</code> ↔ <code>UNION ALL</code> (2) · <code>EXCEPT-&gt;left</code> (3) · <code>INTERSECT</code> ↔ <code>UNION</code> (4) · <code>INNER</code> ↔ <code>LEFT JOIN</code> (17) · <code>INTERSECT</code> / <code>EXCEPT</code> ↔ <code>ALL</code></p>
+    </div>
+    <div class="card small">
+      <h3>12 value rules (18–26)</h3>
+      <p><code>COUNT</code> ↔ <code>COUNT(DISTINCT)</code> · <code>AVG-&gt;MAX</code> · <code>MIN</code> ↔ <code>MAX</code> · <code>VAR_SAMP</code> ↔ <code>STDDEV_SAMP</code> (<code>TowardOne</code>, <code>AwayOne</code>) · <code>SUM(c*2)</code> · <code>expr+3</code> · <code>expr*2</code> · <code>FUNC(a+3)</code> · <code>FUNC(c*2)</code> only for non-negative <code>c</code></p>
+      <p>A data-dependent precondition (sign, below or above 1) became the relation itself, so nothing is assumed about the data.</p>
+    </div>
+  </div>
+  <p class="foot">Names as printed by <code>valscope_mutate --rules</code>; numbers in parentheses are the original rules. Rules 6, 13, 16 and the reverse of rule 1 were unreachable in the Python code (issue 004, A.7).</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">From theorem to binary</p>
+  <h2>Extraction, with rule types kept abstract</h2>
+  <svg viewBox="0 0 860 300" role="img" aria-label="From a theorem to the mutator binary">
+    <defs>
+      <marker id="s1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="s1v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+    <rect class="d-box v" x="20" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="36" y="58">Rule = rewrite + proof</text>
+    <text class="d-f" x="36" y="80">f_true_sound → r_true</text>
+    <text class="d-s" x="36" y="102">StdRules.v · VRules.v · …</text>
+    <rect class="d-box v" x="320" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="336" y="58">Registry.v</text>
+    <text class="d-s" x="336" y="80">10 pred · 14 query · 12 value</text>
+    <text class="d-f" x="336" y="102">mutate_sound, …</text>
+    <rect class="d-box v" x="620" y="30" width="220" height="88" rx="8"/>
+    <text class="d-t" x="636" y="58">Engine.v · VEngine.v</text>
+    <text class="d-f" x="636" y="80">mut_q_in, mut_q, vmut</text>
+    <text class="d-s" x="636" y="102">engine_sound: proved once</text>
+    <line class="d-a v" x1="240" y1="74" x2="316" y2="74" marker-end="url(#s1v)"/>
+    <line class="d-a v" x1="540" y1="74" x2="616" y2="74" marker-end="url(#s1v)"/>
+    <text class="d-l" x="278" y="66" text-anchor="middle">listed</text>
+    <text class="d-l" x="578" y="66" text-anchor="middle">rule lists</text>
+    <rect class="d-box v" x="620" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="636" y="218">Extract.v</text>
+    <text class="d-f" x="636" y="240">valscope_core.ml</text>
+    <text class="d-s" x="636" y="262">proofs erased · make</text>
+    <rect class="d-box" x="320" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="336" y="218">cli/valscope_mutate</text>
+    <text class="d-f" x="336" y="240">cli/main.ml</text>
+    <text class="d-s" x="336" y="262">rule types made abstract</text>
+    <rect class="d-box sut" x="20" y="190" width="220" height="88" rx="8"/>
+    <text class="d-t" x="36" y="218">cli/forge_*.ml</text>
+    <text class="d-s" x="36" y="240">hand-built rule records</text>
+    <text class="d-s" x="36" y="262">must not compile</text>
+    <line class="d-a v" x1="730" y1="118" x2="730" y2="186" marker-end="url(#s1v)"/>
+    <text class="d-l" x="740" y="157">extraction</text>
+    <line class="d-a" x1="620" y1="234" x2="544" y2="234" marker-end="url(#s1a)"/>
+    <text class="d-l" x="582" y="226" text-anchor="middle">make cli</text>
+    <line class="d-a x" x1="240" y1="234" x2="316" y2="234" marker-end="url(#s1a)"/>
+    <text class="d-l" x="278" y="226" text-anchor="middle">rejected</text>
+  </svg>
+  <p class="foot">Extracted records carry no proof; <code>make check-abstract</code> checks that hand-built rules fail to compile.</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">At run time</p>
+  <h2>One query through the pipeline</h2>
+  <svg viewBox="0 0 940 430" role="img" aria-label="The run-time pipeline" style="max-height:500px">
+    <defs>
+      <marker id="s2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0,0 L10,5 L0,10 z"/></marker>
+      <marker id="s2v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head v" d="M0,0 L10,5 L0,10 z"/></marker>
+    </defs>
+    <rect class="d-box" x="20" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="34" y="68">SQL query</text>
+    <text class="d-f" x="34" y="90">as written</text>
+    <text class="d-s" x="34" y="112">MySQL or SQLite text</text>
+    <rect class="d-box" x="260" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="274" y="68">Translation</text>
+    <text class="d-f" x="274" y="90">bridge/sql_bridge.py</text>
+    <text class="d-s" x="274" y="112">else Unsupported</text>
+    <rect class="d-box v" x="500" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="514" y="68">valscope_mutate</text>
+    <text class="d-f" x="514" y="90">extracted engine</text>
+    <text class="d-s" x="514" y="112">all rules, all positions</text>
+    <rect class="d-box" x="740" y="40" width="180" height="88" rx="8"/>
+    <text class="d-t" x="754" y="68">Printer</text>
+    <text class="d-f" x="754" y="90">bridge/printer.py</text>
+    <text class="d-s" x="754" y="112">round trip or drop</text>
+    <line class="d-a" x1="200" y1="84" x2="256" y2="84" marker-end="url(#s2a)"/>
+    <text class="d-l" x="230" y="76" text-anchor="middle">sqlglot</text>
+    <line class="d-a v" x1="440" y1="84" x2="496" y2="84" marker-end="url(#s2v)"/>
+    <text class="d-l" x="470" y="76" text-anchor="middle">term</text>
+    <line class="d-a v" x1="680" y1="84" x2="736" y2="84" marker-end="url(#s2v)"/>
+    <text class="d-l" x="710" y="76" text-anchor="middle">mutants</text>
+    <rect class="d-box" x="740" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="754" y="228">run_on_db.py</text>
+    <text class="d-f" x="754" y="250">campaign_*.py</text>
+    <text class="d-s" x="754" y="272">Q, re-printed Q, mutants</text>
+    <rect class="d-box" x="500" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="514" y="228">checker.py</text>
+    <text class="d-f" x="514" y="250">judge</text>
+    <text class="d-s" x="514" y="272">the theorem's relation</text>
+    <rect class="d-box" x="260" y="200" width="180" height="88" rx="8"/>
+    <text class="d-t" x="274" y="228">Verdict</text>
+    <text class="d-f" x="274" y="250">--out JSON lines</text>
+    <text class="d-s" x="274" y="272">ok · collation · VIOLATION</text>
+    <line class="d-a" x1="830" y1="128" x2="830" y2="196" marker-end="url(#s2a)"/>
+    <text class="d-l" x="840" y="167">SQL</text>
+    <line class="d-a" x1="740" y1="244" x2="684" y2="244" marker-end="url(#s2a)"/>
+    <text class="d-l" x="710" y="236" text-anchor="middle">results</text>
+    <line class="d-a" x1="500" y1="244" x2="444" y2="244" marker-end="url(#s2a)"/>
+    <rect class="d-box sut" x="740" y="350" width="180" height="64" rx="8"/>
+    <text class="d-t" x="754" y="376">DBMS under test</text>
+    <text class="d-s" x="754" y="398">MySQL family, SQLite</text>
+    <line class="d-a" x1="800" y1="288" x2="800" y2="346" marker-end="url(#s2a)"/>
+    <line class="d-a" x1="860" y1="350" x2="860" y2="292" marker-end="url(#s2a)"/>
+    <text class="d-l" x="792" y="322" text-anchor="end">queries</text>
+    <text class="d-l" x="868" y="322">rows</text>
+    <rect class="d-box v" x="24" y="210" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="223">verified in Rocq</text>
+    <rect class="d-box" x="24" y="240" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="253">Python, not verified</text>
+    <rect class="d-box sut" x="24" y="270" width="16" height="16" rx="3"/>
+    <text class="d-l" x="48" y="283">system under test</text>
+  </svg>
+</section>
+
+<section class="slide">
+  <p class="kicker">The bridge · bridge/</p>
+  <h2>Not verified, so it fails closed</h2>
+  <div class="cols">
+    <ul class="small">
+      <li><strong>Opaque atoms</strong>: one per occurrence of an expression; no rule enters one.</li>
+      <li><strong>Round trip</strong>: each printed mutant is parsed back and must give the engine's term.</li>
+      <li><strong>Translation validation</strong>: the query as written and as re-printed must agree on the server.</li>
+    </ul>
+    <ul class="small">
+      <li><strong>Collation law</strong>: operations that tell equivalent strings apart after a de-duplication are outside the model (<code>collation_law.py</code>).</li>
+      <li><strong>Determinism</strong>: results SQL does not determine are rejected (<code>determinism.py</code>).</li>
+      <li><strong>Negative control</strong>: <code>--flip</code> must report violations; 759 on 200 generated set queries (README).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The checker · bridge/checker.py</p>
+  <h2>Judging exactly what the theorem states</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Set rules</h3>
+      <p class="small">Bag inclusion in the rule's direction, modulo the server's string equality <strong>per result column</strong> (<code>WEIGHT_STRING</code> on MariaDB / MySQL, <code>NOCASE</code> / <code>RTRIM</code> on SQLite). Included only modulo the collation: <code>collation</code>, not a violation.</p>
+    </div>
+    <div class="card">
+      <h3>Value rules</h3>
+      <p class="small">A one-to-one correspondence found as a bipartite matching: rows equal outside the mutated column, the relation inside. Under <code>DISTINCT</code>, the cover of <code>VDistinct.v</code>.</p>
+    </div>
+  </div>
+  <p class="foot">Integers and decimals are exact; float tolerances are listed with their price in the README, "What the checker tolerates".</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">Results so far</p>
+  <h2>What the verified mutators found</h2>
+  <div class="cols4">
+    <div class="card"><div class="num">36</div><p class="small">proved rules plugged in</p><p class="src">theories/Registry.v</p></div>
+    <div class="card"><div class="num">0</div><p class="small">axioms in the set part; 3 standard <code>Reals</code> axioms in the value part</p><p class="src">README, "What is proved"</p></div>
+    <div class="card"><div class="num">64</div><p class="small">SQLite pairs from 5 bugs, reduced and bisected</p><p class="src">results/sqlite-campaign.md</p></div>
+    <div class="card"><div class="num">28</div><p class="small">candidate server defects, none reported upstream</p><p class="src">README, issues/</p></div>
+  </div>
+  <p class="foot" style="margin-top:28px">On the 870 queries of the Python generator (MariaDB 10.11.14, README "Measured"): set rules 304 supported, 3863 checks passed, 2 violations (<code>BIT</code>); value and HAVING rules 195 supported, 1903 checks passed, 0 violations.</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">Candidate defects · issues/</p>
+  <h2>Reduced scripts, re-run in CI</h2>
+  <table>
+    <thead><tr><th>Server</th><th>Issues</th><th class="n">Count</th></tr></thead>
+    <tbody>
+      <tr><td>MariaDB</td><td>003, 005, 006, 009–014</td><td class="n">9</td></tr>
+      <tr><td>MySQL</td><td>008, 015; 025–032 found by audits of SQLMRLab's checker</td><td class="n">10</td></tr>
+      <tr><td>TiDB</td><td>016–019 (017 is an error, not a wrong result)</td><td class="n">4</td></tr>
+      <tr><td>PolarDB-X</td><td>020, 021, 022, 024</td><td class="n">4</td></tr>
+      <tr><td>OceanBase</td><td>023</td><td class="n">1</td></tr>
+    </tbody>
+  </table>
+  <p class="foot">Example, 009: <code>SELECT DISTINCT g + 0, MAX(x) * 2, AVG(g) FROM t GROUP BY g</code> returns the <code>AVG</code> of the last group on every row (MariaDB).</p>
+</section>
+
+<section class="slide">
+  <p class="kicker">Trusted base</p>
+  <h2>What is proved, trusted, and outside the model</h2>
+  <div class="cols3">
+    <div class="card accent small"><h3>Verified</h3><p>The rules, the engines and the registry, for every lawful world of <code>Semantics.v</code>. No <code>Admitted</code>.</p></div>
+    <div class="card small"><h3>Trusted</h3><p>Rocq's kernel and extraction, <code>cli/main.ml</code>, the bridge and sqlglot, the checker's tolerances, the monotone-function list, and that the server behaves as a lawful world.</p></div>
+    <div class="card small"><h3>Outside</h3><p>Approximate arithmetic, errors and overflow, plan-dependent behaviour such as grouping by <code>DOUBLE</code>, collations with contractions in <code>LIKE</code>.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Next</p>
+  <h2>State and what changes next</h2>
+  <ul>
+    <li><strong>Integer division and remainder</strong>: <code>EDiv</code>, <code>EMod</code> are in the terms and the worlds for SQLMRLab's text front end; no ValScope rule or bridge code uses them yet.</li>
+    <li><strong>Wider SQL</strong>, paused by the owner in SQLMRLab: <code>IN (...)</code>, <code>BETWEEN</code>, <code>CASE</code> / <code>COALESCE</code>, scalar sub-queries, functions, decimals, dates, windows, dialects.</li>
+    <li><strong>Open problems</strong> (issue 004): value mutation through joins or several derived tables, per-operation collations, a PostgreSQL target, upstream reports.</li>
+  </ul>
+</section>
+
+<section class="slide title-slide">
+  <p class="kicker">Read more</p>
+  <h2>Documents in <code>docs/</code></h2>
+  <ul>
+    <li><a href="../handbook/handbook.en.md">Handbook</a>: every file, definition and theorem, with links to the code.</li>
+    <li><a href="../site/index.en.html">Web page</a>: the story and the architecture.</li>
+    <li><a href="../rocq-vs-python.en.md">Rocq versus Python</a>: what changed from the original tool.</li>
+    <li><a href="../USAGE.md">USAGE.md</a>: building, running, campaigns, adding a rule.</li>
+  </ul>
+</section>
+
+</div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var pos = document.getElementById('pos');
+  var i = 0;
+  slides.forEach(function (s, k) { s.setAttribute('data-n', (k + 1) + ' / ' + slides.length); });
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    document.documentElement.style.setProperty('--s', s);
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    pos.textContent = (i + 1) + ' / ' + slides.length;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    show(e.clientX > window.innerWidth / 2 ? i + 1 : i - 1);
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

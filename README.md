@@ -6,6 +6,8 @@ applies them are proved; a thin Python layer (`bridge/`) connects the extracted 
 real databases. The original Python implementation is kept on branch
 [`vanilla-python`](https://github.com/FMClub/ValScope/tree/vanilla-python).
 
+Documentation: [handbook](docs/handbook/handbook.en.md) (code and implementation), [web page](docs/site/index.en.html) (story and architecture), [slides](docs/slides/slides.en.html) ([PDF](docs/slides/slides.en.pdf)), and the comparison with the Python version ([rocq-vs-python.en.md](docs/rocq-vs-python.en.md)); each also in Chinese.
+
 ## Quick start
 
 On Ubuntu 24.04 (details and other systems: [`docs/USAGE.md`](docs/USAGE.md)):

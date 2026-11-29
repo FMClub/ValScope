@@ -42,6 +42,13 @@ Definition ex_mul (x y : value) : value :=
   | _, _ => VNull
   end.
 
+(** DIV and %: towards zero, with the sign of the dividend; NULL for a zero divisor. *)
+Definition ex_div (x y : value) : value :=
+  match x, y with VInt a, VInt b => if Z.eqb b 0 then VNull else VInt (Z.quot a b) | _, _ => VNull end.
+
+Definition ex_mod (x y : value) : value :=
+  match x, y with VInt a, VInt b => if Z.eqb b 0 then VNull else VInt (Z.rem a b) | _, _ => VNull end.
+
 Definition ex_text (v : value) : option string :=
   match v with VStr s => Some s | _ => None end.
 
@@ -66,7 +73,7 @@ Definition ex_world (t : nat -> list row) : db_t.
 Proof.
   refine (mk_world t (fun _ _ => U3) (fun _ _ => VNull) (fun _ _ => [])
             (fun c x y => cmp_of_compare c (vcompare x y)) ex_add ex_mul veqb ex_text Ascii.eqb
-            _ _ _ _ _ _ _ _ _ _ _ _ _ _).
+            _ _ _ _ _ _ _ _ _ _ _ _ _ _ ex_div ex_mod _ _).
   - intros x. unfold veqb. destruct (value_eq_dec x x); congruence.
   - intros x y H. by_eq. unfold veqb. destruct (value_eq_dec y y); congruence.
   - intros x y z H1 H2. by_eq. unfold veqb. destruct (value_eq_dec z z); congruence.
@@ -81,6 +88,8 @@ Proof.
   - intros n c c' H. reflexivity.
   - intros n c c' H. intros x. simpl. lia.
   - apply ex_mul_num.
+  - intros x x' y y' H1 H2. by_eq. unfold veqb. destruct (value_eq_dec (ex_div x' y') (ex_div x' y')); congruence.
+  - intros x x' y y' H1 H2. by_eq. unfold veqb. destruct (value_eq_dec (ex_mod x' y') (ex_mod x' y')); congruence.
 Defined.
 
 Local Open Scope nat_scope.

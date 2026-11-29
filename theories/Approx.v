@@ -51,6 +51,8 @@ Proof.
   - apply list_eqb_nth; [apply veq_refl|exact H].
   - apply vadd_compat; assumption.
   - apply vmul_compat; assumption.
+  - apply vdiv_compat; assumption.
+  - apply vmod_compat; assumption.
   - apply eatoms_compat. exact H.
 Qed.
 

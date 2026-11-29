@@ -64,7 +64,13 @@ Record db_t := mk_world {
                | Some a, Some b => Qeq a (Qmult b (inject_Z k))
                | None, None => True
                | _, _ => False
-               end
+               end;
+  (** integer division (DIV) and remainder (%): what they compute is the world's, like
+      [vadd] and [vmul]; they respect the collation equivalence *)
+  vdiv    : value -> value -> value;
+  vmod    : value -> value -> value;
+  vdiv_compat : forall x x' y y', veq x x' = true -> veq y y' = true -> veq (vdiv x y) (vdiv x' y') = true;
+  vmod_compat : forall x x' y y', veq x x' = true -> veq y y' = true -> veq (vmod x y) (vmod x' y') = true
 }.
 
 (** Rows are equivalent when they are equivalent column by column. *)
@@ -77,6 +83,8 @@ Definition eval_expr (db : db_t) (ctx : row) : expr -> value :=
     | ECol i => nth i ctx VNull
     | EAdd a b => vadd db (go a) (go b)
     | EMul a b => vmul db (go a) (go b)
+    | EDiv a b => vdiv db (go a) (go b)
+    | EMod a b => vmod db (go a) (go b)
     | EAtom n => eatoms db n ctx
     end.
 

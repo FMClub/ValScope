@@ -2,9 +2,10 @@
 
 [English](handbook.en.md) · **中文** · 网页：[index.zh.html](../site/index.zh.html) · 幻灯片：[slides.zh.html](../slides/slides.zh.html) · Rocq 与 Python 对比：[rocq-vs-python.zh.md](../rocq-vs-python.zh.md)
 
-本手册描述 ValScope 在 `feature/pipeline-dev` 分支、提交 `c575961` 上的代码状态（该提交合并了
-pull request #14，其树与 `25ff5d2` "Add integer division and remainder (EDiv, EMod) to
-expressions" 相同）。凡是谈到代码的地方都链接到对应的文件；凡是引用的数字都来自仓库中的某个文件，
+本手册描述 ValScope 在 `feature/pipeline-dev` 分支、提交 `67b5482` 上的状态（该提交合并了
+pull request #15，即本套文档的加入）。其代码与 `c575961` 相同（该提交合并了 pull request #14，其树与
+`25ff5d2` "Add integer division and remainder (EDiv, EMod) to expressions" 相同）。文中关于 SQLMRLab
+的说法以 SQLMRLab 的 `feature/pipeline-dev` 分支、提交 `3167ef9`（SQLMRLab pull request #48 的合并）为准。凡是谈到代码的地方都链接到对应的文件；凡是引用的数字都来自仓库中的某个文件，
 并在旁边注明出处。面向使用者的分步指南是 [docs/USAGE.md](../USAGE.md)；README
 （[README.md](../../README.md)）是"证明了什么、测量了什么"的权威说明。本文档讲的是各部分如何实现、
 如何衔接。
@@ -43,9 +44,23 @@ Q′，使 Q′ 的结果与 Q 的结果之间必须满足某个已知关系；�
 翻译成引擎的项、再翻译回来，执行查询并检查关系。两种实现之间的差异详见
 [rocq-vs-python.zh.md](../rocq-vs-python.zh.md)。
 
-ValScope 同时也是 SQLMRLab 项目的一个库：SQLMRLab 以子模块形式引入它（`lib/dbms-fuzzers/ValScope`），
-以逻辑名 `ValScope` 编译 `theories/`，并通过第 [4.14](#414-withinv-世界类上的规则) 节的"世界类"接口
-（`mutate_within`）把针对另一套形式语义证明的规则接入进来。本手册只讨论 ValScope 本身。
+ValScope 同时也是 SQLMRLab 项目的一个库：SQLMRLab 以子模块形式引入它（`lib/dbms-fuzzers/ValScope`，
+由 SQLMRLab 的 `rocq/toolchain.json` 锁定在 `67b5482`）。自 SQLMRLab 第 9 阶段第 2 部分（其 pull request
+#48）起，SQLMRLab 从 ValScope 取用的是 Rocq 开发部分：
+
+- 以逻辑名 `ValScope` 编译 `theories/`，但不包括 [Extract.v](../../theories/Extract.v)；
+- 它的规范 SQL 文本前端把文本读成 [Syntax.v](../../theories/Syntax.v) 中的项，在
+  [Semantics.v](../../theories/Semantics.v) 的世界中求值（`( a DIV b )` 与 `( a MOD b )` 分别读作
+  `EDiv` 与 `EMod`）；
+- 通过第 [4.14](#414-withinv-世界类上的规则) 节的"世界类"接口（`mutate_within`，以及针对 select 项的
+  `vmutate_within`、`tmutate_within`）把针对另一套形式语义证明的规则接入引擎；
+- 它的导出步骤把这些变异器连同 ValScope 自己的规则注册表一起抽取为它自己的 OCaml 核心，再用这个核心
+  和它自己的文本前端构建它唯一的变异器。这个程序也叫 `valscope_mutate`，但它读的是规范 SQL 文本，而不是
+  第 [5](#5-命令行变异器-cli) 节的 S 表达式；
+- 它复制 [cli/](../../cli/) 中的三个 `forge_*.ml` 文件，并检查它们无法针对它的核心编译通过。
+
+SQLMRLab 不构建 [cli/main.ml](../../cli/main.ml)，也不运行桥接层和测试活动：`cli/`、`bridge/` 和各脚本
+仍是 ValScope 自己的工具。本手册只讨论 ValScope 本身。
 
 ## 2. 仓库结构
 
@@ -148,14 +163,16 @@ SQL 运算都是列表函数：`dedup`（每个等价类保留最后一个）、
 
 | 类型 | 构造子 |
 | --- | --- |
-| `expr` | `EConst v`、`ECol i`（上下文行的第 `i` 列：当前行 ++ 外层行）、`EAdd`、`EMul`、`EDiv`（DIV）、`EMod`（%）、`EAtom n`（不透明） |
+| `expr` | `EConst v`、`ECol i`（上下文行的第 `i` 列：当前行 ++ 外层行）、`EAdd`、`EMul`、`EDiv`（DIV）、`EMod`（取余，`%` 或 `MOD`）、`EAtom n`（不透明） |
 | `pred` | `PTrue`、`PFalse`、`PCmp c a b`、`PIsNull e`、`PNot`、`PAnd`、`POr`、`PExists q`、`PIn e q`、`PInT es q`（行 `IN`）、`PLike e p`、`PRegex e r`、`PAtom n` |
 | `query` | `QTable id arity`、`QProject es q`、`QWhere p q`、`QDistinct q`、`QUnionAll`、`QUnion`、`QIntersect`、`QExcept`、`QIntersectAll`、`QExceptAll`、`QInnerJoin p a b`、`QLeftJoin pad p a b`、`QNamed n q`（派生表或 CTE 主体）、`QAtom id arity`（不透明、可能相关的查询） |
 
 相关子查询不需要名字：`ECol i` 索引的是当前行与各外层查询行拼接后的结果。`arity` 给出输出列数（用于
 `QLeftJoin` 的 NULL 填充）。`pq_ind` 是谓词与查询的联合归纳原理，所有相关证明都用它。`EDiv` 和 `EMod`
 是最新加入的构造子（`25ff5d2`）；没有规则检查它们，桥接层也不生成它们（见第
-[6.1](#61-sql_bridgepy-从-sql-到项) 节）。
+[6.1](#61-sql_bridgepy-从-sql-到项) 节）。它们是为 SQLMRLab 的 SQL 文本前端加入的：该前端在查询文本中
+把 `( a DIV b )` 读作 `EDiv a b`，把 `( a MOD b )` 读作 `EMod a b`；MySQL 中 `MOD` 的另一种写法 `%`
+在那里没有读法。
 
 ### 4.5 Semantics.v 世界与查询的含义
 
@@ -420,6 +437,9 @@ NULL），并用它证明引擎跳过的位置不是单调的：
 `qrule_in`、`vrule_in` 替换为抽象类型，替换没有发生就报错（[Makefile](../../Makefile)）；
 `make check-abstract` 检查三个 `forge_*.ml` 文件（每个都手工构造一个规则记录）确实无法编译。
 
+SQLMRLab 不构建这个程序。它称为 `valscope_mutate` 的变异器是另一个程序，由它自己的抽取结果和它自己的
+SQL 文本前端构建，只复用本目录中的三个 `forge_*.ml` 文件（见第 [1](#1-valscope-是什么) 节）。
+
 ## 6. Python 桥接层 bridge
 
 桥接层没有任何部分经过验证。它按"失败即关闭"的原则编写：凡是无法忠实编码的内容，一律以 `Unsupported`
@@ -448,7 +468,8 @@ NULL），并用它证明引擎跳过的位置不是单调的：
 无法打印的变体个数）、`mutate_value` 和 `mutate_value_sql`。环境变量 `VALSCOPE_MUTATE` 可选择另一个遵循
 相同协议的变异器二进制（例如从加入了世界类规则的开发中抽取的那个）；`_class_rules` 读取它的
 `--class-rules`，这些规则的变体只保留在其世界类所覆盖的片段内的查询上（`integer_fragment`、
-`compared_selections`）。桥接层从不生成 `(Div ...)` 或 `(Mod ...)`：算术都保留在原子里。
+`compared_selections`）。在其第 9 阶段第 2 部分之前，SQLMRLab 就是这样通过桥接层运行它早先那个由
+`cli/main.ml` 构建的变异器的；现在它已不再运行桥接层。桥接层从不生成 `(Div ...)` 或 `(Mod ...)`：算术都保留在原子里。
 
 ### 6.2 printer.py 与往返检查
 
@@ -636,17 +657,24 @@ SQLite 的发现没有单独的 issue 文件：它们就是 [results/sqlite-camp
 
 ## 13. 现状与后续变化
 
-本版本描述 `c575961`。已知会变化的内容如下，后续更新可按此清单进行：
+本版本描述 `67b5482`，其代码与 `c575961` 相同；文中关于 SQLMRLab 的说法以 SQLMRLab `3167ef9` 为准。
+已知会变化的内容如下，后续更新可按此清单进行：
 
-- **整数除法与取余。** `EDiv`、`EMod` 以及世界字段 `vdiv`、`vmod` 及其定律是为 SQLMRLab 的文本前端加入的
-  （`25ff5d2`）；CLI 能读写 `(Div a b)`、`(Mod a b)`。目前还没有任何 ValScope 规则或桥接层代码用到它们。
+- **SQLMRLab 对 ValScope 的使用：已完成**（SQLMRLab 第 9 阶段第 2 部分，其 pull request #48）。
+  SQLMRLab 不再构建 [cli/main.ml](../../cli/main.ml) 的命令行变异器，也不再运行桥接层和测试活动。它唯一的
+  变异器是它自己对 ValScope 引擎与注册表（连同它证明的规则）的抽取，外加它自己的 SQL 文本前端，名为
+  `valscope_mutate`（见第 [1](#1-valscope-是什么) 节）。ValScope 本身并没有为此改动：`cli/`、`bridge/`
+  和测试活动仍是 ValScope 自己的工具。是否需要一个把自然形式的 SQL 改写成规范文本的脚本，SQLMRLab
+  尚未决定；ValScope 的桥接层可以作为它的起点。
+- **整数除法与取余。** `EDiv`、`EMod` 以及世界字段 `vdiv`、`vmod` 及其定律是为 SQLMRLab 的 SQL 文本前端
+  加入的（`25ff5d2`），该前端用它们表示查询文本中的 `DIV` 和 `MOD`；CLI 能读写 `(Div a b)`、`(Mod a b)`。
+  没有任何 ValScope 规则或桥接层代码用到它们。
 - **SQLMRLab 中被所有者暂停的工作**，一旦进入 ValScope，每项都会给 [Syntax.v](../../theories/Syntax.v) 增加
   构造子、给 [Semantics.v](../../theories/Semantics.v) 增加字段或定律：`IN (...)` 列表和 `BETWEEN`、文本路径上的
   `LIKE`、`CASE` / `COALESCE`、标量子查询、函数、定点小数、日期、窗口、更多方言。
-- **变异器的重命名与迁移**（`valscope_mutate`，SQLMRLab 第 9 阶段第 2 部分）：尚未开始，由所有者决定。
 - [issues/004](../../issues/004-open-problems.md) 中的**未解决问题**：经过多个派生表或连接的值变异；在世界中
   按运算表示排序规则，取代对复合查询的语法检查；PostgreSQL 目标；向上游报告候选缺陷。
 
-这些工作落地后，需要更新的是第 [4.4](#44-syntaxv-项)、[4.5](#45-semanticsv-世界与查询的含义)、
+这些工作落地后，需要更新的是第 [1](#1-valscope-是什么)、[4.4](#44-syntaxv-项)、[4.5](#45-semanticsv-世界与查询的含义)、
 [5](#5-命令行变异器-cli)、[6.1](#61-sql_bridgepy-从-sql-到项) 和
 [11](#11-issues-目录-未解决的问题与服务器缺陷) 节。

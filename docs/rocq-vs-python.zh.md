@@ -4,8 +4,8 @@
 
 本文对比 ValScope 的两个版本：
 
-- **Rocq 版本**：`feature/pipeline-dev` 分支，提交 `c575961`（即本仓库当前内容，代码说明见
-  [手册](handbook/handbook.zh.md)）；
+- **Rocq 版本**：`feature/pipeline-dev` 分支，提交 `67b5482`（即本仓库当前内容；其代码与 `c575961`
+  相同，之后的提交只加入了文档；代码说明见 [手册](handbook/handbook.zh.md)）；
 - **Python 版本**：`vanilla-python` 分支，提交 `64eb9f7`，即最初的工具。
 
 当前分支上的文件都给出链接。Python 分支上的文件写作 `vanilla-python:路径`，无需检出即可用
@@ -168,7 +168,10 @@ Python 版本没有自己的语义：查询的含义就是服务器返回的结�
 | 26 | `FUNC(c*k)` | `_mutate_monotonic_multiplication` | `FUNC(a)->FUNC(a+k)`，以及仅当 `nonneg c` 时的 `FUNC(c)->FUNC(c*k)` | 原写法对负的 `c` 不可靠；单调函数就是列表 `MONO_FUNCS` |
 
 世界类上的规则在 Python 中没有对应物：[Within.v](../theories/Within.v) 给出了一个例子（`r_add_swap`），
-SQLMRLab 则通过 `mutate_within` 和 `VALSCOPE_MUTATE` 接入它自己的规则。
+SQLMRLab 则通过 `mutate_within`（针对 select 项还有 `vmutate_within`、`tmutate_within`）接入它自己的规则。
+自其第 9 阶段第 2 部分起，SQLMRLab 把这些变异器连同 ValScope 的注册表一起抽取进它自己的 SQL 文本变异程序，
+该程序也叫 `valscope_mutate`；此前它通过桥接层运行一个由 `cli/main.ml` 构建、经 `VALSCOPE_MUTATE` 选中的
+变异器（见手册第 [1](handbook/handbook.zh.md#1-valscope-是什么) 节）。
 
 ## 7. SQL 覆盖范围与方言
 
@@ -269,7 +272,10 @@ PolarDB-X、OceanBase、Percona Server 8.4.11（在问题 008 和 015 上表现�
 
 ## 12. 现状与后续变化
 
-本对比描述 `c575961` 和 `64eb9f7`。`vanilla-python` 不再开发（SQLMRLab 的 AGENTS.md），因此只有 Rocq 一列会变化。
+本对比描述 `67b5482`（代码与 `c575961` 相同）和 `64eb9f7`；文中关于 SQLMRLab 的说法以 SQLMRLab `3167ef9`
+为准。`vanilla-python` 不再开发（SQLMRLab 的 AGENTS.md），因此只有 Rocq 一列会变化。SQLMRLab 改用它自己的
+SQL 文本变异器（其第 9 阶段第 2 部分）并没有改变两列中的任何内容：桥接层和 `cli/main.ml` 仍是 Rocq 版本自己
+在 SQL 上运行规则的方式。
 [手册 13](handbook/handbook.zh.md#13-现状与后续变化) 中列出的变化会影响本文第 4、6、7 节：SQLMRLab 中暂停的新 SQL 构造
 （`IN (...)` 列表、`BETWEEN`、`CASE` / `COALESCE`、标量子查询、函数、定点小数、日期、窗口）一旦加入，将填补第 11 节中的
 一部分空白。

@@ -2,11 +2,13 @@
 
 **English** · [Chinese](handbook.zh.md) · Web page: [index.en.html](../site/index.en.html) · Slides: [slides.en.html](../slides/slides.en.html) · Rocq versus Python: [rocq-vs-python.en.md](../rocq-vs-python.en.md)
 
-This handbook describes the code of ValScope as it is on branch `feature/pipeline-dev` at
-commit `c575961` (the merge of pull request #14, whose tree is that of `25ff5d2`, "Add integer
-division and remainder (EDiv, EMod) to expressions"). Every statement about the code links to the
-file it describes; every number is quoted from a file of the repository, named next to it. The
-step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
+This handbook describes ValScope as it is on branch `feature/pipeline-dev` at commit `67b5482`
+(the merge of pull request #15, which added this documentation). Its code is that of `c575961`
+(the merge of pull request #14, whose tree is that of `25ff5d2`, "Add integer division and
+remainder (EDiv, EMod) to expressions"). What it says about SQLMRLab follows SQLMRLab's branch
+`feature/pipeline-dev` at `3167ef9` (the merge of SQLMRLab's pull request #48). Every statement
+about the code links to the file it describes; every number is quoted from a file of the
+repository, named next to it. The step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
 ([README.md](../../README.md)) is the reference for what is proved and measured. This document
 explains how the parts are built and how they fit together.
 
@@ -47,9 +49,28 @@ engine's terms and back, runs queries and checks the relations. The differences 
 implementations are worked out in [rocq-vs-python.en.md](../rocq-vs-python.en.md).
 
 ValScope is also a library of the project SQLMRLab, which includes it as a submodule
-(`lib/dbms-fuzzers/ValScope`), compiles `theories/` under the logical name `ValScope`, and plugs
-rules proved against another formal semantics into it through the class-of-worlds interface of
-section [4.14](#414-withinv-rules-of-a-class-of-worlds) (`mutate_within`). This handbook stays
+(`lib/dbms-fuzzers/ValScope`, locked at `67b5482` by SQLMRLab's `rocq/toolchain.json`). Since
+SQLMRLab's stage 9, part 2 (its pull request #48), what SQLMRLab takes from ValScope is the Rocq
+development:
+
+- it compiles `theories/` under the logical name `ValScope`, without
+  [Extract.v](../../theories/Extract.v);
+- its front end of canonical SQL texts reads a text into the terms of
+  [Syntax.v](../../theories/Syntax.v), evaluated in the worlds of
+  [Semantics.v](../../theories/Semantics.v) (`( a DIV b )` and `( a MOD b )` become `EDiv` and
+  `EMod`);
+- it plugs rules proved against another formal semantics into the engines through the
+  class-of-worlds interface of section [4.14](#414-withinv-rules-of-a-class-of-worlds)
+  (`mutate_within`, and `vmutate_within` and `tmutate_within` for select items);
+- its export extracts those mutators, with ValScope's own registry of rules, into an OCaml core of
+  its own, and builds its only mutator from that core and its own text front end. That program is
+  also called `valscope_mutate`, but it reads canonical SQL texts, not the S-expressions of
+  section [5](#5-the-command-line-mutator-cli);
+- it copies the three `forge_*.ml` files of [cli/](../../cli/) and checks that they fail to
+  compile against its core.
+
+SQLMRLab does not build [cli/main.ml](../../cli/main.ml) and runs neither the bridge nor the
+campaigns: `cli/`, `bridge/` and the scripts stay ValScope's own tools. This handbook stays
 inside ValScope.
 
 ## 2. Repository map
@@ -162,7 +183,7 @@ character comparison.
 
 | Type | Constructors |
 | --- | --- |
-| `expr` | `EConst v`, `ECol i` (column `i` of the context row: current row ++ outer rows), `EAdd`, `EMul`, `EDiv` (DIV), `EMod` (%), `EAtom n` (opaque) |
+| `expr` | `EConst v`, `ECol i` (column `i` of the context row: current row ++ outer rows), `EAdd`, `EMul`, `EDiv` (DIV), `EMod` (remainder, `%` or `MOD`), `EAtom n` (opaque) |
 | `pred` | `PTrue`, `PFalse`, `PCmp c a b`, `PIsNull e`, `PNot`, `PAnd`, `POr`, `PExists q`, `PIn e q`, `PInT es q` (row `IN`), `PLike e p`, `PRegex e r`, `PAtom n` |
 | `query` | `QTable id arity`, `QProject es q`, `QWhere p q`, `QDistinct q`, `QUnionAll`, `QUnion`, `QIntersect`, `QExcept`, `QIntersectAll`, `QExceptAll`, `QInnerJoin p a b`, `QLeftJoin pad p a b`, `QNamed n q` (derived table or CTE body), `QAtom id arity` (opaque, possibly correlated query) |
 
@@ -170,7 +191,10 @@ Correlated sub-queries need no names: `ECol i` indexes into the concatenation of
 and the rows of the outer queries. `arity` gives the number of output columns (used for the NULL
 padding of `QLeftJoin`). `pq_ind` is the combined induction principle used by every proof over
 predicates and queries. `EDiv` and `EMod` are the newest constructors (`25ff5d2`); no rule inspects
-them and the bridge does not produce them (section [6.1](#61-sql_bridgepy-sql-to-term)).
+them and the bridge does not produce them (section [6.1](#61-sql_bridgepy-sql-to-term)). They were
+added for SQLMRLab's front end of SQL texts, which reads `( a DIV b )` as `EDiv a b` and
+`( a MOD b )` as `EMod a b` in its query texts and gives `%`, MySQL's other spelling of `MOD`, no
+reading.
 
 ### 4.5 Semantics.v: worlds and the meaning of a query
 
@@ -466,6 +490,10 @@ rule. `make cli` copies the extracted interface into `cli/`, replaces the record
 that did not happen ([Makefile](../../Makefile)); `make check-abstract` checks that the three
 `forge_*.ml` files, each of which builds a rule record by hand, fail to compile.
 
+SQLMRLab does not build this program. The mutator it calls `valscope_mutate` is another program,
+built from its own extraction and its own front end of SQL texts, that reuses only the three
+`forge_*.ml` files of this folder (section [1](#1-what-valscope-is)).
+
 ## 6. The Python bridge (bridge/)
 
 None of the bridge is verified. It is written to fail closed: what it cannot encode faithfully is
@@ -500,8 +528,9 @@ cannot print), `mutate_value` and `mutate_value_sql`. The environment variable `
 selects another mutator binary with the same protocol (one extracted from a development that adds
 rules of a class of worlds); `_class_rules` reads its `--class-rules`, and the mutants of those
 rules are kept to the queries of the fragment their class covers (`integer_fragment`,
-`compared_selections`). The bridge never produces `(Div ...)` or `(Mod ...)`: arithmetic is kept in
-atoms.
+`compared_selections`). SQLMRLab ran its earlier mutator, built from `cli/main.ml`, through the
+bridge in this way until its stage 9, part 2; it no longer runs the bridge. The bridge never
+produces `(Div ...)` or `(Mod ...)`: arithmetic is kept in atoms.
 
 ### 6.2 printer.py and the round trip
 
@@ -715,21 +744,29 @@ From the README ("Trusted base and caveats") and [issues/004](../../issues/004-o
 
 ## 13. State and what changes next
 
-This version describes `c575961`. Known to change, so that an update can follow the list:
+This version describes `67b5482`, whose code is that of `c575961`; what it says about SQLMRLab
+follows SQLMRLab `3167ef9`. Known to change, so that an update can follow the list:
 
+- **SQLMRLab's use of ValScope: done** (SQLMRLab's stage 9, part 2, its pull request #48).
+  SQLMRLab no longer builds the command-line mutator of [cli/main.ml](../../cli/main.ml) and no
+  longer runs the bridge or the campaigns. Its only mutator is its own extraction of ValScope's
+  engines and registry together with the rules it proves, behind its own front end of SQL texts,
+  and it is named `valscope_mutate` (section [1](#1-what-valscope-is)). Nothing in ValScope changed
+  for this: `cli/`, `bridge/` and the campaigns stay ValScope's own tools. SQLMRLab left open
+  whether it wants a script that rewrites SQL in natural form into its canonical texts; ValScope's
+  bridge could be the start of one.
 - **Integer division and remainder.** `EDiv`, `EMod` and the world fields `vdiv`, `vmod` with their
-  laws were added for SQLMRLab's text front end (`25ff5d2`); the CLI reads and prints `(Div a b)`,
-  `(Mod a b)`. No ValScope rule and no part of the bridge uses them yet.
+  laws were added for SQLMRLab's front end of SQL texts (`25ff5d2`), which uses them for `DIV` and
+  `MOD` in its query texts; the CLI reads and prints `(Div a b)`, `(Mod a b)`. No ValScope rule and
+  no part of the bridge uses them.
 - **Paused by the owner in SQLMRLab**, each of which would add constructors to
   [Syntax.v](../../theories/Syntax.v) and fields or laws to [Semantics.v](../../theories/Semantics.v)
   if it reaches ValScope: `IN (...)` lists and `BETWEEN`, `LIKE` on the text path, `CASE` /
   `COALESCE`, scalar sub-queries, functions, decimals, dates, windows, more dialects.
-- **Renaming and migration of the mutator** (`valscope_mutate`, stage 9 part 2 of SQLMRLab): not
-  started; the owner decides.
 - **Open problems** of [issues/004](../../issues/004-open-problems.md): value mutation through more
   than one derived table or through joins; per-operation collations in the world instead of the
   syntactic check of compounds; a PostgreSQL target; reports upstream for the candidate defects.
 
-When those land, sections [4.4](#44-syntaxv-the-terms), [4.5](#45-semanticsv-worlds-and-the-meaning-of-a-query),
+When those land, sections [1](#1-what-valscope-is), [4.4](#44-syntaxv-the-terms), [4.5](#45-semanticsv-worlds-and-the-meaning-of-a-query),
 [5](#5-the-command-line-mutator-cli), [6.1](#61-sql_bridgepy-sql-to-term) and [11](#11-issues-open-problems-and-server-defects)
 are the ones to update.

@@ -4,8 +4,9 @@
 
 This note compares two versions of ValScope:
 
-- the **Rocq version**, branch `feature/pipeline-dev` at `c575961` (what this repository holds; its
-  code is described in the [handbook](handbook/handbook.en.md));
+- the **Rocq version**, branch `feature/pipeline-dev` at `67b5482` (what this repository holds; its
+  code is that of `c575961`, the later commits add only documentation, and it is described in the
+  [handbook](handbook/handbook.en.md));
 - the **Python version**, branch `vanilla-python` at `64eb9f7`, the original tool.
 
 Files of the current branch are linked. Files of the Python branch are cited as
@@ -177,7 +178,11 @@ The Python column describes the code at `64eb9f7`; the Rocq column names the plu
 | 26 | `FUNC(c*k)` | `_mutate_monotonic_multiplication` | `FUNC(a)->FUNC(a+k)`, `FUNC(c)->FUNC(c*k)` only when `nonneg c` | unsound as written for negative `c`; monotone functions are the list `MONO_FUNCS` |
 
 Rules of a class of worlds have no Python counterpart: [Within.v](../theories/Within.v) shows one
-(`r_add_swap`), and SQLMRLab plugs its own in through `mutate_within` and `VALSCOPE_MUTATE`.
+(`r_add_swap`), and SQLMRLab plugs its own in through `mutate_within` (and `vmutate_within`,
+`tmutate_within` for select items). Since its stage 9, part 2, SQLMRLab extracts those mutators
+with ValScope's registry into its own program of SQL texts, also named `valscope_mutate`; before,
+it ran a mutator built from `cli/main.ml` through the bridge, chosen by `VALSCOPE_MUTATE`
+(handbook, [1](handbook/handbook.en.md#1-what-valscope-is)).
 
 ## 7. SQL coverage and dialects
 
@@ -292,8 +297,11 @@ cover MariaDB, MySQL, TiDB, PolarDB-X, OceanBase, Percona Server 8.4.11 (which b
 
 ## 12. State and what changes next
 
-This comparison describes `c575961` and `64eb9f7`. `vanilla-python` is not developed further
-(SQLMRLab's AGENTS.md), so only the Rocq column will change. The changes listed in the
+This comparison describes `67b5482` (code of `c575961`) and `64eb9f7`; what it says about
+SQLMRLab follows SQLMRLab `3167ef9`. `vanilla-python` is not developed further (SQLMRLab's
+AGENTS.md), so only the Rocq column will change. SQLMRLab's move to its own mutator of SQL texts
+(its stage 9, part 2) changed nothing in either column: the bridge and `cli/main.ml` remain the
+Rocq version's own way to run its rules on SQL. The changes listed in the
 [handbook, 13](handbook/handbook.en.md#13-state-and-what-changes-next) would affect sections 4, 6 and 7 here:
 new SQL constructs paused in SQLMRLab (`IN (...)` lists, `BETWEEN`, `CASE` / `COALESCE`, scalar
 sub-queries, functions, decimals, dates, windows) would close part of section 11.

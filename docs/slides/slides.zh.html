@@ -114,9 +114,8 @@ p, li { line-height: 1.6; }
 <section class="slide title-slide">
   <p class="kicker">ValScope · 数据库系统的蜕变测试</p>
   <h1>每一条变异规则<br>都是一条定理</h1>
-  <p class="lead">规则以及应用规则的引擎都在 Rocq 中证明并抽取为 OCaml；一层 Python 桥接代码在真实服务器上运行它们，
-  凡是无法忠实编码的内容一律拒绝。</p>
-  <p class="meta">分支 <code>feature/pipeline-dev</code>，提交 <code>c575961</code> · 所有数字均引自仓库中的文件<br>
+  <p class="lead">规则以及应用规则的引擎都在 Rocq 中证明并抽取为 OCaml；一层 Python 桥接代码在真实服务器上运行它们，凡是无法忠实编码的内容一律拒绝。</p>
+  <p class="meta">分支 <code>feature/pipeline-dev</code>，提交 <code>67b5482</code>（代码与 <code>c575961</code> 相同） · 所有数字均引自仓库中的文件<br>
   <a href="slides.en.html">English</a> · <a href="../site/index.zh.html">网页</a> · <a href="../handbook/handbook.zh.md">手册</a></p>
 </section>
 
@@ -457,7 +456,8 @@ Definition f_true (p : pred) : list pred :=
   <p class="kicker">下一步</p>
   <h2>现状与后续变化</h2>
   <ul>
-    <li><strong>整数除法与取余</strong>：<code>EDiv</code>、<code>EMod</code> 已为 SQLMRLab 的文本前端加入项和世界；目前还没有 ValScope 规则或桥接层代码用到它们。</li>
+    <li><strong>SQLMRLab 的使用</strong>（其第 9 阶段第 2 部分，已完成）：项、世界、引擎和注册表连同它自己的规则一起抽取，配上它自己的文本前端，构成它唯一的变异器，同样名为 <code>valscope_mutate</code>；<code>cli/main.ml</code> 和桥接层仍归 ValScope 自己使用。</li>
+    <li><strong>整数除法与取余</strong>：<code>EDiv</code>、<code>EMod</code> 承载 SQLMRLab 查询文本中的 <code>DIV</code>、<code>MOD</code>；没有 ValScope 规则或桥接层代码用到它们。</li>
     <li><strong>更宽的 SQL</strong>，在 SQLMRLab 中被所有者暂停：<code>IN (...)</code>、<code>BETWEEN</code>、<code>CASE</code> / <code>COALESCE</code>、标量子查询、函数、定点小数、日期、窗口、方言。</li>
     <li><strong>未解决的问题</strong>（issue 004）：穿过连接或多个派生表的值变异、按运算表示排序规则、PostgreSQL 目标、向上游报告。</li>
   </ul>

@@ -389,7 +389,7 @@ rule MIN-&gt;MAX, Le: each value of Q ≤ its row in Q′</div>
 <section id="results">
   <div class="wrap">
     <h2>Results so far</h2>
-    <p class="muted small">State of branch <code>feature/pipeline-dev</code> at <code>c575961</code>. Each number names its source.</p>
+    <p class="muted small">State of branch <code>feature/pipeline-dev</code> at <code>67b5482</code> (the code of <code>c575961</code>). Each number names its source.</p>
     <div class="grid g4">
       <div class="card stat">
         <div class="num">36</div>
@@ -467,9 +467,14 @@ rule MIN-&gt;MAX, Le: each value of Q ≤ its row in Q′</div>
   <div class="wrap">
     <h2>What comes next</h2>
     <ol class="steps prose">
+      <li><strong>Used by SQLMRLab: done.</strong> Since SQLMRLab's stage 9, part 2, it takes ValScope's Rocq
+      development only: the terms, the worlds, the engines with their class-of-worlds interface
+      (<code>mutate_within</code>) and the registry. It extracts them with its own proved rules, behind its own
+      front end of SQL texts, into its one mutator, also named <code>valscope_mutate</code>. It no longer builds
+      <code>cli/main.ml</code> or runs the bridge, which stay ValScope's own tools.</li>
       <li><strong>Integer division and remainder.</strong> <code>EDiv</code> and <code>EMod</code> are in the
-      terms and the worlds (added for SQLMRLab's text front end); no ValScope rule and no part of the bridge
-      uses them yet.</li>
+      terms and the worlds; SQLMRLab's text front end reads <code>DIV</code> and <code>MOD</code> in its query
+      texts as them. No ValScope rule and no part of the bridge uses them.</li>
       <li><strong>Wider SQL, when the owner resumes it in SQLMRLab</strong>: <code>IN (...)</code> lists,
       <code>BETWEEN</code>, <code>CASE</code> / <code>COALESCE</code>, scalar sub-queries, functions, decimals,
       dates, windows, more dialects. Each adds constructors to <code>Syntax.v</code> and fields or laws to
@@ -493,7 +498,7 @@ rule MIN-&gt;MAX, Le: each value of Q ≤ its row in Q′</div>
       <a href="../../README.md">README</a>
       <a href="index.zh.html" hreflang="zh">Chinese version</a>
     </div>
-    <p>Describes branch <code>feature/pipeline-dev</code> at commit <code>c575961</code>.</p>
+    <p>Describes branch <code>feature/pipeline-dev</code> at commit <code>67b5482</code> (the code of <code>c575961</code>); what it says about SQLMRLab follows SQLMRLab <code>3167ef9</code>.</p>
   </div>
 </footer>
 

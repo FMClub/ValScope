@@ -114,7 +114,7 @@ svg { display: block; width: 100%; height: auto; }
   <h1>Every mutation rule<br>is a theorem</h1>
   <p class="lead">Rules and the engine that applies them are proved in Rocq and extracted to OCaml;
   a Python bridge runs them against real servers and refuses what it cannot encode faithfully.</p>
-  <p class="meta">Branch <code>feature/pipeline-dev</code> at <code>c575961</code> · numbers quoted from the repository's files<br>
+  <p class="meta">Branch <code>feature/pipeline-dev</code> at <code>67b5482</code> (code of <code>c575961</code>) · numbers quoted from the repository's files<br>
   <a href="slides.zh.html">Chinese version</a> · <a href="../site/index.en.html">web page</a> · <a href="../handbook/handbook.en.md">handbook</a></p>
 </section>
 
@@ -455,7 +455,8 @@ Definition f_true (p : pred) : list pred :=
   <p class="kicker">Next</p>
   <h2>State and what changes next</h2>
   <ul>
-    <li><strong>Integer division and remainder</strong>: <code>EDiv</code>, <code>EMod</code> are in the terms and the worlds for SQLMRLab's text front end; no ValScope rule or bridge code uses them yet.</li>
+    <li><strong>Used by SQLMRLab</strong> (its stage 9, part 2, done): the terms, worlds, engines and registry, extracted with its own rules behind its own text front end into its one mutator, also named <code>valscope_mutate</code>; <code>cli/main.ml</code> and the bridge stay ValScope's own.</li>
+    <li><strong>Integer division and remainder</strong>: <code>EDiv</code>, <code>EMod</code> carry <code>DIV</code>, <code>MOD</code> of SQLMRLab's query texts; no ValScope rule or bridge code uses them.</li>
     <li><strong>Wider SQL</strong>, paused by the owner in SQLMRLab: <code>IN (...)</code>, <code>BETWEEN</code>, <code>CASE</code> / <code>COALESCE</code>, scalar sub-queries, functions, decimals, dates, windows, dialects.</li>
     <li><strong>Open problems</strong> (issue 004): value mutation through joins or several derived tables, per-operation collations, a PostgreSQL target, upstream reports.</li>
   </ul>

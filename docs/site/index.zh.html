@@ -143,8 +143,7 @@ body { line-height: 1.75; }
   <div class="wrap">
     <p class="eyebrow">数据库系统的蜕变测试</p>
     <h1>每一条变异规则都是一条定理</h1>
-    <p class="lead">ValScope 把一条 SQL 查询改写成若干变体，变体的结果必须包含原查询的结果、被原查询的结果包含，
-    或者按已知方向偏离原查询的结果。两者都在数据库上执行，关系不成立时就报告。规则以及应用规则的引擎都在 Rocq
+    <p class="lead">ValScope 把一条 SQL 查询改写成若干变体，变体的结果必须包含原查询的结果、被原查询的结果包含，或者按已知方向偏离原查询的结果。两者都在数据库上执行，关系不成立时就报告。规则以及应用规则的引擎都在 Rocq
     中证明，并抽取为 OCaml；一层 Python 桥接代码把它们接到真实的服务器上，凡是无法忠实编码的内容一律拒绝。</p>
   </div>
 </header>
@@ -155,9 +154,7 @@ body { line-height: 1.75; }
   <div class="wrap">
     <h2>问题：不崩溃的错误答案</h2>
     <div class="prose">
-      <p>逻辑错误会让数据库返回错误的结果。系统不会崩溃，所以要发现它就需要一个判定结果对错的"预言机"，而对任意查询
-      并不存在这样的预言机。蜕变测试用两条查询之间的关系代替预言机：如果第二条查询只可能返回更多的行，那么第一条返回
-      而第二条没有返回的行就是缺陷。</p>
+      <p>逻辑错误会让数据库返回错误的结果。系统不会崩溃，所以要发现它就需要一个判定结果对错的"预言机"，而对任意查询并不存在这样的预言机。蜕变测试用两条查询之间的关系代替预言机：如果第二条查询只可能返回更多的行，那么第一条返回而第二条没有返回的行就是缺陷。</p>
     </div>
     <div class="grid g2">
       <div class="card">
@@ -184,12 +181,9 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
     <h2>为什么要重建原来的工具</h2>
     <div class="prose">
       <p>ValScope 最初是一个 Python 工具（<code>vanilla-python</code> 分支），其 README 列出了在 MySQL、MariaDB、
-      OceanBase、Percona、PolarDB 和 TiDB 中发现的 67 个缺陷，其中 57 个经开发者确认。它的规则是一张包含 26 条改写的
-      表，由手写代码来应用。</p>
-      <p>对这份代码的审计（<a href="../../issues/001-mutation-soundness-audit.md">issue 001</a>）在 MariaDB 10.11.14 上
-      测得值变异器在修复前有 97 个报告，而抽查到的每个报告都是误报。原因出在设计上：规则 26 对负值不可靠，<code>NOT</code>
-      和连接之下的极性没有完整定义，结果用 Python 的相等来比较，预处理还改写了被测查询。审计提出的第八个问题就是本仓库
-      实施的计划：在 Rocq 中定义一个 SQL 片段及其语义，为每条规则证明一条可靠性定理，再为引擎证明一条，然后抽取出变异器。</p>
+      OceanBase、Percona、PolarDB 和 TiDB 中发现的 67 个缺陷，其中 57 个经开发者确认。它的规则是一张包含 26 条改写的表，由手写代码来应用。</p>
+      <p>对这份代码的审计（<a href="../../issues/001-mutation-soundness-audit.md">issue 001</a>）在 MariaDB 10.11.14 上测得值变异器在修复前有 97 个报告，而抽查到的每个报告都是误报。原因出在设计上：规则 26 对负值不可靠，<code>NOT</code>
+      和连接之下的极性没有完整定义，结果用 Python 的相等来比较，预处理还改写了被测查询。审计提出的第八个问题就是本仓库实施的计划：在 Rocq 中定义一个 SQL 片段及其语义，为每条规则证明一条可靠性定理，再为引擎证明一条，然后抽取出变异器。</p>
     </div>
   </div>
 </section>
@@ -198,8 +192,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
   <div class="wrap">
     <h2>设计</h2>
     <div class="prose">
-      <p>规则是一个记录，它的最后一个字段就是证明，所以不存在没有证明的规则。一个通用引擎把任意一组规则应用到整条查询内部，
-      只进入极性分析允许的位置，并且对任意规则表只需证明一次可靠性。添加一条规则只需要一个改写、它的定理，以及
+      <p>规则是一个记录，它的最后一个字段就是证明，所以不存在没有证明的规则。一个通用引擎把任意一组规则应用到整条查询内部，只进入极性分析允许的位置，并且对任意规则表只需证明一次可靠性。添加一条规则只需要一个改写、它的定理，以及
       <code>Registry.v</code> 中的一行。</p>
     </div>
 
@@ -268,8 +261,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
       <div class="card">
         <h3>模排序规则的袋</h3>
         <p class="small">在大小写不敏感的排序规则下，<code>DISTINCT</code> 会在 <code>'a'</code> 和 <code>'A'</code>
-        中保留一个，而 SQL 不规定保留哪个。因此包含关系是模排序规则等价来陈述的（<code>Bag.v</code>），检查器也按列使用
-        服务器自己的字符串相等来比较。</p>
+        中保留一个，而 SQL 不规定保留哪个。因此包含关系是模排序规则等价来陈述的（<code>Bag.v</code>），检查器也按列使用服务器自己的字符串相等来比较。</p>
       </div>
       <div class="card">
         <h3>已证明不安全的位置</h3>
@@ -350,9 +342,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
           <text class="d-l" x="48" y="283">被测系统</text>
         </svg>
       </div>
-      <figcaption>图 2　一条查询经过流水线的过程。不分析的表达式变成带编号的不透明原子，其 SQL 文本由桥接层保存。
-      打印出的变体会被重新解析，若得到的不是引擎产生的那个项就被丢弃；查询本身只有在原样执行与由项重新打印后执行的结果
-      相同时才会使用（翻译验证）。</figcaption>
+      <figcaption>图 2　一条查询经过流水线的过程。不分析的表达式变成带编号的不透明原子，其 SQL 文本由桥接层保存。打印出的变体会被重新解析，若得到的不是引擎产生的那个项就被丢弃；查询本身只有在原样执行与由项重新打印后执行的结果相同时才会使用（翻译验证）。</figcaption>
     </figure>
 
     <h3 style="margin-top:32px">桥接层"失败即关闭"</h3>
@@ -360,10 +350,8 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
       <ul class="clean">
         <li><strong>不透明原子。</strong>表达式每出现一次就是一个原子；任何规则都不进入原子内部。</li>
         <li><strong>往返检查与翻译验证</strong>在每条查询上捕获打印和读取错误。</li>
-        <li><strong>模型之外的部分</strong>：在去重之后区分排序规则等价字符串的运算（<code>collation_law.py</code>），
-        以及 SQL 不能确定其结果的构造（<code>determinism.py</code>），都会被拒绝。</li>
-        <li><strong>负对照。</strong><code>--flip</code> 期望相反的关系，必须报告违例；README 记录了在 200 条生成的集合
-        查询上报告 759 个。</li>
+        <li><strong>模型之外的部分</strong>：在去重之后区分排序规则等价字符串的运算（<code>collation_law.py</code>），以及 SQL 不能确定其结果的构造（<code>determinism.py</code>），都会被拒绝。</li>
+        <li><strong>负对照。</strong><code>--flip</code> 期望相反的关系，必须报告违例；README 记录了在 200 条生成的集合查询上报告 759 个。</li>
       </ul>
     </div>
   </div>
@@ -372,7 +360,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
 <section id="results">
   <div class="wrap">
     <h2>目前的结果</h2>
-    <p class="muted small">描述 <code>feature/pipeline-dev</code> 分支在 <code>c575961</code> 时的状态。每个数字都注明出处。</p>
+    <p class="muted small">描述 <code>feature/pipeline-dev</code> 分支在 <code>67b5482</code>（代码与 <code>c575961</code> 相同）时的状态。每个数字都注明出处。</p>
     <div class="grid g4">
       <div class="card stat">
         <div class="num">36</div>
@@ -412,8 +400,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
 
     <h3 style="margin-top:32px">在原工具自己的查询上</h3>
     <div class="prose">
-      <p class="small">Python 生成器产生的 870 条查询，在 MariaDB 10.11.14 上启用当前版本的全部检查（README "Measured"）：
-      集合规则支持 304 条，3863 次检查通过，2 个违例（都是 <code>BIT</code> 候选缺陷，问题 005 和 006）；值规则与 HAVING
+      <p class="small">Python 生成器产生的 870 条查询，在 MariaDB 10.11.14 上启用当前版本的全部检查（README "Measured"）：集合规则支持 304 条，3863 次检查通过，2 个违例（都是 <code>BIT</code> 候选缺陷，问题 005 和 006）；值规则与 HAVING
       规则支持 195 条，1903 次检查通过，没有违例。</p>
     </div>
   </div>
@@ -430,8 +417,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
       </div>
       <div class="card">
         <h3>可信但未验证</h3>
-        <p class="small">Rocq 的内核与抽取、<code>cli/main.ml</code>、桥接层与 sqlglot、检查器及其容差、单调函数列表，
-        以及"服务器的行为是一个合法世界"这一断言。</p>
+        <p class="small">Rocq 的内核与抽取、<code>cli/main.ml</code>、桥接层与 sqlglot、检查器及其容差、单调函数列表，以及"服务器的行为是一个合法世界"这一断言。</p>
       </div>
       <div class="card">
         <h3>模型之外</h3>
@@ -446,13 +432,14 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
   <div class="wrap">
     <h2>下一步</h2>
     <ol class="steps prose">
-      <li><strong>整数除法与取余。</strong><code>EDiv</code> 和 <code>EMod</code> 已加入项和世界（为 SQLMRLab 的文本前端
-      而加）；目前还没有任何 ValScope 规则或桥接层代码用到它们。</li>
+      <li><strong>SQLMRLab 的使用：已完成。</strong>自 SQLMRLab 第 9 阶段第 2 部分起，它只取用 ValScope 的 Rocq
+      开发部分：项、世界、带世界类接口（<code>mutate_within</code>）的引擎以及规则注册表。它把这些连同自己证明的规则一起抽取出来，配上自己的 SQL 文本前端，构成它唯一的变异器，同样名为 <code>valscope_mutate</code>。它不再构建
+      <code>cli/main.ml</code>，也不再运行桥接层，二者仍是 ValScope 自己的工具。</li>
+      <li><strong>整数除法与取余。</strong><code>EDiv</code> 和 <code>EMod</code> 已加入项和世界；SQLMRLab 的文本前端把查询文本中的 <code>DIV</code> 和 <code>MOD</code> 读作它们。没有任何 ValScope 规则或桥接层代码用到它们。</li>
       <li><strong>更宽的 SQL，待所有者在 SQLMRLab 中恢复这些工作时</strong>：<code>IN (...)</code> 列表、<code>BETWEEN</code>、
       <code>CASE</code> / <code>COALESCE</code>、标量子查询、函数、定点小数、日期、窗口、更多方言。每一项都会给
       <code>Syntax.v</code> 增加构造子，给 <code>Semantics.v</code> 增加字段或定律。</li>
-      <li><strong>未解决的问题</strong>（<a href="../../issues/004-open-problems.md">issue 004</a>）：穿过多个派生表或
-      连接的值变异、在世界中按运算表示排序规则、PostgreSQL 目标，以及向上游报告候选缺陷。</li>
+      <li><strong>未解决的问题</strong>（<a href="../../issues/004-open-problems.md">issue 004</a>）：穿过多个派生表或连接的值变异、在世界中按运算表示排序规则、PostgreSQL 目标，以及向上游报告候选缺陷。</li>
     </ol>
   </div>
 </section>
@@ -469,7 +456,7 @@ Q′: SELECT g, <span class="hl">MAX</span>(x) FROM t GROUP BY g
       <a href="../../README.md">README（英文）</a>
       <a href="index.en.html" hreflang="en">English</a>
     </div>
-    <p>描述 <code>feature/pipeline-dev</code> 分支的提交 <code>c575961</code>。</p>
+    <p>描述 <code>feature/pipeline-dev</code> 分支的提交 <code>67b5482</code>（代码与 <code>c575961</code> 相同）；关于 SQLMRLab 的说法以 SQLMRLab <code>3167ef9</code> 为准。</p>
   </div>
 </footer>
 

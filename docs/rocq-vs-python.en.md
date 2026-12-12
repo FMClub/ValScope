@@ -305,3 +305,7 @@ Rocq version's own way to run its rules on SQL. The changes listed in the
 [handbook, 13](handbook/handbook.en.md#13-state-and-what-changes-next) would affect sections 4, 6 and 7 here:
 new SQL constructs paused in SQLMRLab (`IN (...)` lists, `BETWEEN`, `CASE` / `COALESCE`, scalar
 sub-queries, functions, decimals, dates, windows) would close part of section 11.
+
+Up to SQLMRLab `bed56dd` (December 2026, ValScope `a3c334d`, code still `c575961`), neither column
+changed: SQLMRLab reads decimals, doubles and dates as the `VNum` rationals ValScope already had, and
+`LIKE` and `REGEXP` as its `PLike` and `PRegex`, in its own front end (handbook, 13).

@@ -8,7 +8,9 @@ This handbook describes ValScope as it is on branch `feature/pipeline-dev` at co
 remainder (EDiv, EMod) to expressions"). What it says about SQLMRLab follows SQLMRLab's branch
 `feature/pipeline-dev` at `3167ef9` (the merge of SQLMRLab's pull request #48). Every statement
 about the code links to the file it describes; every number is quoted from a file of the
-repository, named next to it. The step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
+repository, named next to it. Section [13](#13-state-and-what-changes-next) adds what changed in
+SQLMRLab's use of ValScope up to SQLMRLab `bed56dd` (December 2026), which locks ValScope at `a3c334d`
+(the merge of pull request #16, documentation only: the code is still that of `c575961`). The step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
 ([README.md](../../README.md)) is the reference for what is proved and measured. This document
 explains how the parts are built and how they fit together.
 
@@ -743,6 +745,32 @@ From the README ("Trusted base and caveats") and [issues/004](../../issues/004-o
   as grouping by DOUBLE values, collations with contractions or expansions in `LIKE` / `REGEXP`.
 
 ## 13. State and what changes next
+
+**At SQLMRLab `bed56dd`** (December 2026; ValScope `a3c334d`, whose code is that of `c575961`).
+ValScope's code has not changed since `c575961`. SQLMRLab's use of it grew, all of it in SQLMRLab's
+own front end and proofs, through constructors and fields that ValScope already had:
+
+- **Decimals, doubles and dates are `VNum` rationals.** A decimal literal `1.50` is read as
+  `EConst (VNum (n / 10^k))` with the denominator not reduced, so that writing it back gives the same
+  digits; a double `1.50e0` is read as `2n / (2 * 10^k)`; a `DATE'2024-01-31'` as `yyyymmdd / 1`,
+  which is what MySQL 8.4 and MariaDB compare and compute with. The theorems of a text with a double
+  are those of a server that rounds to binary64, under a premise on the data (`exact64`, in
+  SQLMRLab's `rocq/reference/Exact64.v`). No field of [Semantics.v](../../theories/Semantics.v) was added.
+- **`LIKE` and `REGEXP` on the text path** are read as ValScope's `PLike` and `PRegex` (section
+  [4.3](#43-patternv-like-and-a-fragment-of-regexp)), with a literal pattern; SQLMRLab's `RxMatch.v` proves that
+  ValScope's matcher and that of SQLFormalSemantics agree on the patterns its texts use (ValScope's `.`
+  matches a line break, the servers' do not, so such texts are kept out).
+- **More world classes.** Besides MySQL 8.4's and MariaDB's, SQLMRLab builds the classes of worlds of
+  TiDB 8.5 (`TiDBWorld.v`: every TiDB world is a MySQL 8.4 world, so every exported rule holds there)
+  and of SQLite (`SqliteWorld.v`: the class built the same way is empty, so the theorems do not reach
+  SQLite), as in section [4.14](#414-withinv-rules-of-a-class-of-worlds).
+- **Relations stated in ValScope's semantics.** SQLMRLab's `Direct.v` and `Groups.v` state relations
+  between value queries directly over ValScope's worlds (`mysql_aworld`), with guards on the syntax of
+  holes; they are exported with the rules of its bridge into its one mutator.
+
+Of the constructs listed below as paused, SQLMRLab now covers decimals, dates, `LIKE` on the text path,
+windows (as rules on `SqlFull.v`, not on ValScope's terms) and more dialects, without a change to
+[Syntax.v](../../theories/Syntax.v). The list below is the state at `3167ef9`, as it was written.
 
 This version describes `67b5482`, whose code is that of `c575961`; what it says about SQLMRLab
 follows SQLMRLab `3167ef9`. Known to change, so that an update can follow the list:

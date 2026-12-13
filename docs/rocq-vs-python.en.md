@@ -142,7 +142,7 @@ that behaves as one; this is the claim the bridge cannot prove and checks in par
 | The SQL text means what the term means | n/a | tested: the round trip and translation validation; the encodings are argued in the docstring of [sql_bridge.py](../bridge/sql_bridge.py) |
 | The server is a lawful world | n/a | trusted; the collation law and the determinism rules are checked statically |
 | The checker decides the relation | tested on runs | tested in [test_bridge.py](../bridge/test_bridge.py); its tolerances are listed in the README ("What the checker tolerates") |
-| Axioms | n/a | none for the set part; the three of the standard `Reals` library for the value part ([handbook, 4.16](handbook/handbook.en.md#416-axioms)) |
+| Axioms | n/a | none for the set part; the three of the standard `Reals` library for the value part ([handbook, 4.17](handbook/handbook.en.md#417-axioms)) |
 
 ## 6. The rules and how they map
 

@@ -28,7 +28,9 @@ def main():
     ap.add_argument('--password', default='123456')
     ap.add_argument('--max-rows', type=int, default=3)
     a = ap.parse_args()
-    text = open(a.script).read()
+    # a _binary literal of reduce_mysql.py holds the bytes of the value as they are, which need
+    # not be UTF-8: they are kept (surrogateescape) and sent back as bytes
+    text = open(a.script, encoding='utf-8', errors='surrogateescape').read()
     stmts, original, mutant = [], None, None
     body, _, tail = text.partition('-- original\n')
     original, _, mutant = tail.partition('-- mutant\n')
@@ -45,7 +47,7 @@ def main():
     cur.execute('USE vs_check')
     rows = {}
     for st in stmts:
-        cur.execute(st)
+        cur.execute(st.encode('utf-8', 'surrogateescape'))
         if st.upper().startswith('INSERT INTO'):
             t = st.split('`')[1]
             rows[t] = rows.get(t, 0) + 1

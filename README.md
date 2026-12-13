@@ -193,6 +193,12 @@ that proves rules against another formal semantics of a dialect defines `W` as t
 worlds of that semantics, and extracts its own closed mutator (as `mutate_add_commutes`
 here) in place of `mutate`.
 
+Mutants of mutants (`theories/Chain.v`): applying a second rule to a mutant in the same
+direction gives a mutant of the original, since the relations are transitive
+(`dle_q_within_trans`). `chain mut n d q` lists the mutants of 1 to `n` such steps of any
+mutator `mut`, and `chain_sound` proves it sound in every class of worlds in which `mut` is.
+Steps in opposite directions are never composed: no relation holds between their ends.
+
 Two things are outside the theorem. A rule of an empty class is sound for no reason, so a
 class comes with a witness that it has a world (`add_commutes_inhabited`). And that the
 tested DBMS behaves as a world of `W` is the claim which is trusted, as it is for the
@@ -283,6 +289,7 @@ value cannot be read off the result.
 | `theories/Registry.v` | The plugged-in rules and the mutators with their theorems: `mutate`, `vmutate`, `hmutate`, `tmutate`, `thmutate`, `shmutate`, `wmutate` |
 | `theories/Counter.v` | A concrete lawful world; proofs that some positions must not be mutated |
 | `theories/Within.v` | A rule sound in a class of worlds only (`+` commutes), plugged in with `mutate_within` |
+| `theories/Chain.v` | Mutants of mutants: `chain mut n` applies any sound mutator 1 to `n` times in one direction; `chain_sound` (transitivity of the relations, `dle_q_within_trans`), `mutate_chain_sound` |
 | `theories/Extract.v` | Extraction to OCaml |
 | `cli/main.ml` | Command-line front end of the extracted core (S-expression protocol) |
 | `bridge/sql_bridge.py` | SQL text to algebra term and back (`Translation`), round-trip validation, the entry points `mutate_sql` and `mutate_value` |

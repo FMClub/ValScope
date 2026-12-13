@@ -138,11 +138,11 @@ The files are compiled in the order of [_CoqProject](../../_CoqProject) (`-R the
 
 ```
 Bag  Logic3  Pattern  Syntax  Semantics  Approx  Rule  Engine  StdRules  ExtraRules
-Value  VEngine  VRules  VHaving  VUnion  VDistinct  VSet  VLineage  Registry  Counter  Within  Extract
+Value  VEngine  VRules  VHaving  VUnion  VDistinct  VSet  VLineage  Registry  Counter  Within  Chain  Extract
 ```
 
 The first ten files are the set-semantic part, the next eight the value-semantic part; the last
-four put the rules together, give counterexamples, show a dialect rule and extract.
+five put the rules together, give counterexamples, show a dialect rule, chain mutators and extract.
 
 ### 4.1 Bag.v: bags modulo an equivalence
 
@@ -445,7 +445,29 @@ class. `mutate_add_commutes := mutate_within add_commutes [r_add_swap Up; r_add_
 closed mutator, and `mutate_add_commutes_sound` its theorem. That the tested DBMS behaves as a world
 of the class is the claim that is trusted.
 
-### 4.15 Extract.v: what is extracted
+### 4.15 Chain.v: mutants of mutants
+
+[theories/Chain.v](../../theories/Chain.v) applies a mutator again to its own mutants. A mutant of
+the engine is one rule at one position; a second rule applied to that mutant **in the same
+direction** gives a mutant of the original too, because the relations are transitive:
+`q_le_within_trans` (and `p_le_within_trans`) in a class of worlds, and `dle_q_within_trans`,
+`dle_q_trans` for a direction (two `Up` steps are one `Up` step, two `Down` steps one `Down`
+step). `chain mut n d q` lists the mutants of `q` made by 1 to `n` steps of any mutator `mut`, every
+step in the direction `d`; the name of a mutant of several steps is the names of its rules joined by
+`chain_sep` (`" > "`, so `r1 > r2` is `r2` applied to a mutant made by `r1`), and `chain_one` says
+that one step is `mut` itself. `chain_sound` is generic: whenever `mut` is sound in a class of
+worlds, so is `chain mut n`, which can therefore be given to everything that takes a sound mutator.
+`mutate_chain n := chain mutate n` with `mutate_chain_sound`, and `mutate_within_chain_sound` for
+`mutate_within`, are the instances; both are closed under the global context.
+
+Steps in opposite directions are never composed: `Up` then `Down` gives `q <= q1` and `q2 <= q1`,
+which relate `q` and `q2` in no way, so no theorem covers such a mutant and the chain does not make
+one. The flips of the polarity analysis (under `NOT`, in the right operand of `EXCEPT`) are inside
+each step already, whose direction is that of the whole query. The number of mutants grows
+exponentially with `n`; `chain` is not extracted, and SQLMRLab chains texts one step at a time
+instead, sampling the mutants of each step (its `rocq/front/MutateText.v`, `mutate_text_chain_sound`).
+
+### 4.16 Extract.v: what is extracted
 
 [theories/Extract.v](../../theories/Extract.v) writes `extracted/valscope_core.ml` with OCaml
 native strings and machine integers (`ExtrOcamlNatInt`, `ExtrOcamlZInt`,
@@ -456,7 +478,7 @@ of name, direction and function. Only closed mutators of a class are extracted, 
 `mutate_within` or a rule of a class alone, because the class is erased too and mixing rules of two
 classes would be sound in neither.
 
-### 4.16 Axioms
+### 4.17 Axioms
 
 From the README ("What is proved") and [docs/USAGE.md](../USAGE.md) (section 3): the set-semantic
 theorems use no axiom (`Print Assumptions mutate_sound` prints `Closed under the global context`);

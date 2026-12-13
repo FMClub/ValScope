@@ -457,8 +457,8 @@ Definition f_true (p : pred) : list pred :=
   <ul>
     <li><strong>Used by SQLMRLab</strong> (its stage 9, part 2, done): the terms, worlds, engines and registry, extracted with its own rules behind its own text front end into its one mutator, also named <code>valscope_mutate</code>; <code>cli/main.ml</code> and the bridge stay ValScope's own.</li>
     <li><strong>Integer division and remainder</strong>: <code>EDiv</code>, <code>EMod</code> carry <code>DIV</code>, <code>MOD</code> of SQLMRLab's query texts; no ValScope rule or bridge code uses them.</li>
-    <li><strong>Wider SQL</strong>, paused by the owner in SQLMRLab: <code>IN (...)</code>, <code>BETWEEN</code>, <code>CASE</code> / <code>COALESCE</code>, scalar sub-queries, functions, decimals, dates, windows, dialects.</li>
-    <li><strong>Since then</strong> (SQLMRLab <code>bed56dd</code>, ValScope code unchanged): decimals, doubles and dates as <code>VNum</code> rationals, <code>LIKE</code> / <code>REGEXP</code> as <code>PLike</code> / <code>PRegex</code>, TiDB and SQLite world classes.</li>
+    <li><strong>Wider SQL</strong>, paused then resumed in SQLMRLab (<code>bed56dd</code>, ValScope code unchanged): decimals, doubles and dates as <code>VNum</code> rationals, <code>LIKE</code> / <code>REGEXP</code> as <code>PLike</code> / <code>PRegex</code>, TiDB and SQLite world classes.</li>
+    <li><strong>v1.0.0</strong> (2026-12-12): SQLMRLab's frozen version keeps ValScope at <code>a3c334d</code>; its frozen run: 2.78 million mutants, 0 false alarms.</li>
     <li><strong>Open problems</strong> (issue 004): value mutation through joins or several derived tables, per-operation collations, a PostgreSQL target, upstream reports.</li>
   </ul>
 </section>

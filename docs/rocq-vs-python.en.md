@@ -308,4 +308,5 @@ sub-queries, functions, decimals, dates, windows) would close part of section 11
 
 Up to SQLMRLab `bed56dd` (December 2026, ValScope `a3c334d`, code still `c575961`), neither column
 changed: SQLMRLab reads decimals, doubles and dates as the `VNum` rationals ValScope already had, and
-`LIKE` and `REGEXP` as its `PLike` and `PRegex`, in its own front end (handbook, 13).
+`LIKE` and `REGEXP` as its `PLike` and `PRegex`, in its own front end (handbook, 13). The freeze of
+version v1.0.0 (2026-12-12) keeps ValScope at `a3c334d`, so neither column changed for it either.

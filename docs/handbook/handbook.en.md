@@ -10,7 +10,8 @@ remainder (EDiv, EMod) to expressions"). What it says about SQLMRLab follows SQL
 about the code links to the file it describes; every number is quoted from a file of the
 repository, named next to it. Section [13](#13-state-and-what-changes-next) adds what changed in
 SQLMRLab's use of ValScope up to SQLMRLab `bed56dd` (December 2026), which locks ValScope at `a3c334d`
-(the merge of pull request #16, documentation only: the code is still that of `c575961`). The step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
+(the merge of pull request #16, documentation only: the code is still that of `c575961`), and the
+freeze of SQLMRLab's version **v1.0.0** (2026-12-12), whose ValScope commit is that same `a3c334d`. The step-by-step guide for users is [docs/USAGE.md](../USAGE.md); the README
 ([README.md](../../README.md)) is the reference for what is proved and measured. This document
 explains how the parts are built and how they fit together.
 
@@ -745,6 +746,18 @@ From the README ("Trusted base and caveats") and [issues/004](../../issues/004-o
   as grouping by DOUBLE values, collations with contractions or expansions in `LIKE` / `REGEXP`.
 
 ## 13. State and what changes next
+
+**Version v1.0.0** (2026-12-12). SQLMRLab froze its syntax boundary and ran its experiments again from the
+frozen state; the version names SQLMRLab `d7869a1`, SQLFormalSemantics `dd19df3` and ValScope `a3c334d` (code of
+`c575961`), and the tag `v1.0.0` marks that commit here (made by SQLMRLab's `ops/experiments/tag-freeze.sh`, which
+tags the three repositories at once). ValScope did not change for it: the run used the engine, the registry and
+the rules SQLMRLab extracts from this commit as its mutator `valscope_mutate`. In that run (SQLMRLab's
+`ops/results/20261212-1633-run-all`, and its `doc/experiments-2026-12.md`, "The frozen run of 2026-12-12") the
+mutator produced 2.78 million mutants in phase A of E1 on MySQL 8.4.13, MariaDB 13.0.2 and TiDB 8.5.8; the 5
+violations, all confirmed in Rocq, are of server defects already recorded, and phase B found no false alarm. A fuzz
+of seeds 1 to 10 found a new MariaDB defect (M-IDX: an indexed integer column compared with a fractional value
+matches the value truncated to an integer) through MR1005, `x IN q` against `x IN (q UNION ALL q)`. Later work goes
+on `feature/pipeline-dev`.
 
 **At SQLMRLab `bed56dd`** (December 2026; ValScope `a3c334d`, whose code is that of `c575961`).
 ValScope's code has not changed since `c575961`. SQLMRLab's use of it grew, all of it in SQLMRLab's
